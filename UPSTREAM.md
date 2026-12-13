@@ -4,7 +4,9 @@ This repo is a working copy of
 [Lalitmukesh69/smartconnect-Linux](https://github.com/Lalitmukesh69/smartconnect-Linux) at commit
 `2948de4` (0.3.0, 2026-12-08), which starts from an import of
 [rudrahnpatel/smartconnect-linux](https://github.com/rudrahnpatel/smartconnect-linux). Git history was not
-copied. Both are licensed GPL-3.0; this repo stays GPL-3.0 (see `LICENSE`) and keeps the upstream notices.
+copied. The original (Rudra Patel) was MIT-licensed; Lalitmukesh69's fork relicensed it GPL-3.0-or-later
+on 2026-11-23 (`c17775d`). This repo stays GPL-3.0-or-later (see `LICENSE`) and keeps the original MIT
+copyright and permission notice in `NOTICE`, as MIT requires.
 
 Unofficial; not affiliated with Motorola or Lenovo.
 
