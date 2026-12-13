@@ -852,13 +852,16 @@ impl Host {
         // desktop resolution, so use the one the user picked on the phone when we know it.
         let (w, h) = match (r.pkg.as_str(), self.view_resolution) {
             ("desktop", Some(res)) => res,
-            _ => (1920, 1080),
+            // Experiment: SMARTCONNECT_MIRROR_SIZE=2560x1440 asks the phone for a bigger stream
+            // (it answers with its own choice in cmd 3, which is logged as the session size).
+            _ => env_size("SMARTCONNECT_MIRROR_SIZE").unwrap_or((1920, 1080)),
         };
         let mm = |px: i64| (px as f64 * 344.0 / 1920.0).round() as i64;
+        let density = std::env::var("SMARTCONNECT_MIRROR_DENSITY").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(160);
         let mut data = json!({
             "pkg": r.pkg, "userId": r.user_id,
             "width": w, "height": h, "phyWidth": mm(w), "phyHeight": mm(h),
-            "displayWidth": w, "displayHeight": h, "displayDensity": 160, "displayScale": 1.0,
+            "displayWidth": w, "displayHeight": h, "displayDensity": density, "displayScale": 1.0,
             "align": 0, "instanceId": self.instance_id, "port": 0, "source": r.source,
             "supportedMediaFormat": 1, "supportWebRTC": 1,
             // Booleans in the phone's bean: sending 0 makes Gson throw and the start silently dies.
@@ -1085,7 +1088,20 @@ impl Host {
                     println!("[{}] resize result: success {} error {}", s.sid, body["success"], body["error"]);
                 }
             }
-            10 | 21 => {} // heartbeat ack, audio app list
+            10 => {} // heartbeat ack
+            // The apps whose audio the phone could route to the PC (we don't carry audio yet; logged
+            // so a capture of a video playing shows when the list changes).
+            21 => {
+                let apps: Vec<String> = body["audioAppList"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .map(|e| format!("{} visible={} priority={}", e["pkgName"].as_str().unwrap_or("?"), e["visible"], e["priority"]))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                println!("audio apps on the phone: {apps:?}");
+            }
             _ => {
                 if self.own_apps || mine.is_some() {
                     println!("svc15 cmd {cmd} {}", truncate(&body.to_string(), 300));
@@ -1300,6 +1316,14 @@ fn start_req_for(pkg: &str, cmp: Option<&str>, apps: &Value) -> StartReq {
         name: known.as_ref().and_then(|a| a["name"].as_str()).map(str::to_owned),
         headless: false,
     }
+}
+
+/// `WIDTHxHEIGHT` from the environment variable `name` (positive numbers only).
+fn env_size(name: &str) -> Option<(i64, i64)> {
+    let v = std::env::var(name).ok()?;
+    let (w, h) = v.split_once('x')?;
+    let (w, h) = (w.trim().parse::<i64>().ok()?, h.trim().parse::<i64>().ok()?);
+    (w > 0 && h > 0).then_some((w, h))
 }
 
 /// Keep only H.264 payload types (the phone lists H.265 first, which we don't decode yet) and the
