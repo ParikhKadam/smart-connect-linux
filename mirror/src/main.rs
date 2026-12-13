@@ -207,6 +207,8 @@ struct SessState {
     /// Since when ICE has been failed/disconnected/closed (set from webrtcbin's thread).
     ice_bad_since: Option<Instant>,
     closing: bool,
+    /// Whether the stream was last seen wider than tall (the window follows a rotation).
+    landscape: Option<bool>,
     /// Headless (background action) sessions: when to close.
     headless: Option<actions::HeadlessTimer>,
     resize: resize::ResizeDebouncer,
@@ -688,6 +690,14 @@ impl X11 {
         let _ = c.flush();
     }
 
+    /// Asks the window manager for a new client-area size.
+    fn resize_window(&self, win: u32, (w, h): (u32, u32)) {
+        use x11rb::connection::Connection as _;
+        use x11rb::protocol::xproto::{ConfigureWindowAux, ConnectionExt as _};
+        let _ = self.conn.configure_window(win, &ConfigureWindowAux::new().width(w).height(h));
+        let _ = self.conn.flush();
+    }
+
     /// The window's client-area size in pixels.
     fn window_size(&self, win: u32) -> Option<(u32, u32)> {
         use x11rb::protocol::xproto::ConnectionExt as _;
@@ -710,6 +720,31 @@ fn gl_window_handle(sink: &gst::Element) -> u32 {
 }
 
 impl Session {
+    /// When the phone rotates (a video goes full screen) the stream's frames change from portrait
+    /// to landscape or back; the window would keep its shape and letterbox them, so turn it too.
+    fn follow_rotation(&self, x: &X11) {
+        let Some((win, _)) = self.xwin.lock().unwrap().clone() else { return };
+        let Some(sink) = self.sink.lock().unwrap().clone() else { return };
+        let Some(caps) = sink.static_pad("sink").and_then(|p| p.current_caps()) else { return };
+        let Some(st) = caps.structure(0) else { return };
+        let (Ok(w), Ok(h)) = (st.get::<i32>("width"), st.get::<i32>("height")) else { return };
+        if w <= 0 || h <= 0 || w == h {
+            return;
+        }
+        let landscape = w > h;
+        let previous = std::mem::replace(&mut self.st.lock().unwrap().landscape, Some(landscape));
+        if previous.is_none() || previous == Some(landscape) {
+            return;
+        }
+        let Some((ww, wh)) = x.window_size(win) else { return };
+        if (ww > wh) != landscape {
+            let (long, short) = (ww.max(wh), ww.min(wh));
+            let size = if landscape { (long, short) } else { (short, long) };
+            println!("[{}] the stream turned {}: turning the window to {}x{}", self.sid, if landscape { "landscape" } else { "portrait" }, size.0, size.1);
+            x.resize_window(win, size);
+        }
+    }
+
     /// Applies the current title to the X11 window (finds the window the first time).
     fn sync_x11_title(&self, x: &X11) {
         let title = self.title.lock().unwrap().clone();
@@ -1237,6 +1272,7 @@ impl Host {
         if let Some(x) = &self.x11 {
             for s in self.sessions.values() {
                 s.sync_x11_title(x);
+                s.follow_rotation(x);
             }
             if self.resize && now.duration_since(self.last_resize_poll) >= RESIZE_POLL {
                 self.last_resize_poll = now;

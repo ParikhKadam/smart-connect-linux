@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The READM
 
 ### Added
 
+- App-stream windows turn with the phone: when a video goes full screen (the stream changes from portrait to landscape) the window now turns too instead of letterboxing a rotated picture (X11).
 - App-stream jitter buffer raised to 400 ms (`SMARTCONNECT_MIRROR_LATENCY`): on your Wi-Fi, ping spikes of ~190 ms made re-sent packets arrive too late for the 200 ms default.
 - `SMARTCONNECT_MIRROR_SIZE` / `SMARTCONNECT_MIRROR_DENSITY` experiment knobs for the size the phone streams an app at (it picks about half its screen: 600x1334 on a 1200x2670 phone), and the helper logs the phone's audio-app list (service 15 cmd 21).
 - Clipboard sync on pure X11 sessions (text and images, both ways): `smartconnectd` follows the clipboard through XFixes and writes it with `xclip` when there is no Wayland display. `xclip` is now bundled in the AppImage and listed as a `.deb` dependency. Cross Control and the phone-as-display feature remain Wayland-only. Copying an image *file* in a file manager now sends the image to the phone (up to its 10 MB limit) instead of the file's path as text; other file copies are no longer sent as path text (X11 only for now). Text and a copied image verified with a phone on X11; the file-copy case is unit-tested.
