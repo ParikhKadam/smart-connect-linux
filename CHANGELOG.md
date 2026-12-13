@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The READM
 
 - A copy made before the phone had negotiated the clipboard (up to about a minute after connecting) was dropped, and copying the same text or image again was then ignored as an echo. Undelivered copies are now forgotten, so copying again sends them.
 
-- App-streaming video: the answer to the phone had no NACK or RTX (the RTX codecs were stripped with the other codecs, and `webrtcbin` only answers NACK when its transceivers have `do-nack` set), so a lost packet was never re-requested and the picture broke into blocks. RTX codecs are now kept and `do-nack` is set; the helper logs `NACK=`/`RTX=` for each stream. `SMARTCONNECT_MIRROR_RTX=0` restores the old behaviour. Verified on a phone (full-screen YouTube rotates the picture and the window).
+- App-streaming video: the answer to the phone had no NACK or RTX (the RTX codecs were stripped with the other codecs, and `webrtcbin` only answers NACK when its transceivers have `do-nack` set), so a lost packet was never re-requested and the picture broke into blocks. RTX codecs are now kept and `do-nack` is set; the helper logs `NACK=`/`RTX=` for each stream. `SMARTCONNECT_MIRROR_RTX=0` restores the old behaviour. Verified on a phone: the picture is clean on a good link.
 
 ### Added
 
