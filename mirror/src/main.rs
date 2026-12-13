@@ -1284,10 +1284,13 @@ fn start_req_for(pkg: &str, cmp: Option<&str>, apps: &Value) -> StartReq {
     }
 }
 
-/// Keep only H.264 payload types (the phone lists H.265 first, which we don't decode yet).
+/// Keep only H.264 payload types (the phone lists H.265 first, which we don't decode yet) and the
+/// RTX (retransmission) types that repair them: without RTX, webrtcbin drops NACK from its answer,
+/// so a lost packet is never re-requested and the picture breaks up into blocks until the next
+/// keyframe. `SMARTCONNECT_MIRROR_RTX=0` restores the old behaviour (no RTX).
 fn h264_only(sdp: &str) -> String {
     let lines: Vec<&str> = sdp.split("\r\n").flat_map(|l| l.split('\n')).collect();
-    let h264: Vec<String> = lines
+    let mut h264: Vec<String> = lines
         .iter()
         .filter_map(|l| l.strip_prefix("a=rtpmap:"))
         .filter(|r| r.contains(" H264/90000"))
@@ -1296,6 +1299,16 @@ fn h264_only(sdp: &str) -> String {
     if h264.is_empty() {
         eprintln!("offer has no H.264; leaving codecs as offered");
         return sdp.to_owned();
+    }
+    if std::env::var("SMARTCONNECT_MIRROR_RTX").map_or(true, |v| v != "0") {
+        let repairs: Vec<String> = lines
+            .iter()
+            .filter_map(|l| l.strip_prefix("a=fmtp:"))
+            .filter_map(|r| r.split_once(' '))
+            .filter(|(_, params)| params.strip_prefix("apt=").is_some_and(|apt| h264.iter().any(|h| h == apt.trim())))
+            .map(|(pt, _)| pt.to_owned())
+            .collect();
+        h264.extend(repairs);
     }
     let pt_of = |l: &str| -> Option<String> {
         ["a=rtpmap:", "a=fmtp:", "a=rtcp-fb:"]
@@ -1708,8 +1721,20 @@ mod tests {
         let out = h264_only(offer);
         assert!(out.contains("m=video 9 UDP/TLS/RTP/SAVPF 98"));
         assert!(out.contains("a=rtpmap:98 H264/90000") && out.contains("a=fmtp:98 profile-level-id=42e01f"));
+        // 102 repairs H.265 (apt=96), so it goes with it.
         assert!(!out.contains("H265") && !out.contains("rtx") && !out.contains("video-orientation"));
         assert!(out.contains("a=mid:0"));
+    }
+
+    #[test]
+    fn h264_only_keeps_the_rtx_that_repairs_h264() {
+        let offer = "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96 97 98 99\r\na=mid:0\r\n\
+                     a=rtpmap:96 H265/90000\r\na=rtpmap:97 rtx/90000\r\na=fmtp:97 apt=96\r\n\
+                     a=rtpmap:98 H264/90000\r\na=rtcp-fb:98 nack\r\na=rtpmap:99 rtx/90000\r\na=fmtp:99 apt=98";
+        let out = h264_only(offer);
+        assert!(out.contains("m=video 9 UDP/TLS/RTP/SAVPF 98 99"), "{out}");
+        assert!(out.contains("a=fmtp:99 apt=98") && out.contains("a=rtpmap:99 rtx/90000"));
+        assert!(!out.contains("apt=96") && !out.contains("H265"));
     }
 
     /// A host whose "daemon" is one end of a socket pair; the other end sees what it sends.
