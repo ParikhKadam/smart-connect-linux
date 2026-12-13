@@ -12,7 +12,9 @@ receive any file from the phone ("File share"), send files and folders to the ph
 (`smartconnectd send`), notifications, reconnect, QR pairing, app streaming with NACK/RTX and a
 400 ms jitter buffer, window and picture following the phone's rotation (full-screen video), screen
 share (mirror and virtual phone), and moving the laptop to the phone's 5 GHz hotspot (a clean link:
-about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz Wi-Fi).
+about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz Wi-Fi),
+Cross Control (shared mouse and keyboard) on pure X11 through the GUI, and Duplicate display. Also
+verified: the GUI's "Phone as display" **Extend display** mode does NOT work on X11 (not built yet).
 
 1. **App-streaming quality (in progress).**
    - [x] NACK/RTX (`do-nack`) and the 400 ms jitter buffer: the picture is clean on a good link;
@@ -29,8 +31,8 @@ about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz
    - [ ] Capture the service 21 (R4 audio) command numbers, then Opus over WebRTC for app streams.
    - [ ] Volume both ways and audio-output selection (needs a capture).
 3. **X11 ports of Wayland-only features.**
-   - [ ] Cross control on X11: XTest/XInput2 injection, screen-edge detection (XRandR geometry). Written (`--backend x11`: XFixes pointer barrier, XInput 2 raw input, pointer grab); awaiting a phone test on a real X session.
-   - [ ] Phone as display on X11: capture (XShm/XComposite or PipeWire), virtual monitor via RandR
+   - [x] Cross control on X11 (`--backend x11`: XFixes pointer barrier, XInput 2 raw input, pointer grab). Verified on a phone from the GUI. Still to check: multi-monitor layouts, the 120 s silence timeout, the barrier path versus the polling fallback.
+   - [ ] Phone as display on X11 (**Extend display** fails today; Duplicate display works): capture (XShm/XComposite or PipeWire), virtual monitor via RandR
      `--setmonitor` or a dummy output. Check the GPU driver supports it before building.
    - [ ] Screen share / mirror: confirm the existing mirror works on X11 and test it.
    - [ ] Mobile desktop: test on X11 (window management, keyboard and mouse).
@@ -161,3 +163,12 @@ about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz
 
 - Verify the phone-started feature paths that are currently implemented-but-unverified (notification
   background actions, phone-started app streaming / cross control / display, mute UI, SMS).
+
+## Shelved
+
+- **Fast dev loop for the helper binaries** (`scripts/dev.sh arch-image|helpers|install-helpers`,
+  `scripts/dev/Dockerfile.arch`): the idea was to build mirror/display/webcam/gui quickly in an
+  Arch image matching the AppImage. Unfinished and never verified end to end; the image needs about
+  1.3 GB of packages, which was too slow on the development machine. The AppImage is built on
+  GitHub Actions instead (`.github/workflows/build-appimage.yml`, about 10 minutes). Revive it only
+  if local helper builds are needed again; until then treat those `dev.sh` subcommands as untested.

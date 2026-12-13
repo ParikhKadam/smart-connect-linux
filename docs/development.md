@@ -119,7 +119,7 @@ None of these replace a test against a real phone: say in the PR what you tried 
 
 ## Fast loop (Docker)
 
-`scripts/dev.sh` is the quick loop for the daemon. It runs in a small Ubuntu 24.04 image with Rust
+`scripts/dev.sh` is the quick loop for the daemon. (Its `arch-image`/`helpers`/`install-helpers` subcommands for the helper binaries are shelved and untested; see TODO.md.) It runs in a small Ubuntu 24.04 image with Rust
 (`scripts/dev/Dockerfile`), not the Arch AppImage container that
 [`packaging/appimage/make-appimage.sh`](../packaging/appimage/make-appimage.sh) uses. Only Docker is
 needed; no root, no GTK, no Rust on the host.
