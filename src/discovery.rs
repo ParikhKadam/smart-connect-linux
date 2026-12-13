@@ -237,6 +237,24 @@ pub async fn connect_now(daemon: &Daemon) -> (bool, String) {
             }
         }
     }
+    // After the PC moved to another network the remembered phone address is stale. When the PC is
+    // on the phone's own hotspot, the phone is the default gateway: try it with the phone's last
+    // known port (the app keeps its listening port while it runs).
+    if wifi_err.is_some() {
+        if let Some(gateway) = crate::reconnect::default_gateway() {
+            let nets = crate::reconnect::local_subnets();
+            for (phone, addr) in daemon.known_phone_endpoints() {
+                if addr.ip() == gateway || crate::reconnect::on_local_subnet(addr.ip(), &nets) {
+                    continue; // the phone's address is current (or it is the gateway already tried)
+                }
+                let candidate = SocketAddr::new(gateway, addr.port());
+                match dial_phone(daemon, &phone, candidate).await {
+                    Ok(()) => return (true, "invite sent to the phone's hotspot address; it should connect in a moment".into()),
+                    Err(e) => info!(%candidate, "connect: the gateway isn't the phone ({e:#})"),
+                }
+            }
+        }
+    }
     let wifi_hint = match &wifi_err {
         Some(e) if is_refused(e) => "the phone's Smart Connect app is in the background",
         _ => "the phone isn't reachable over Wi-Fi",

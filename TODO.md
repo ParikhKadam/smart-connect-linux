@@ -54,7 +54,7 @@ about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz
    `ParikhKadam/smart-connect-linux`; checksums; version stays 0.x; add CI later (a token with the
    `workflow` scope is needed to push `.github/workflows`, upstream's Pages workflow was left out).
 10. **Reliability.**
-    - [ ] Address change: the daemon noticed the laptop's new address at once but kept the dead session
+    - [x] (fix written, needs a real network switch to verify) Address change: the daemon noticed the laptop's new address at once but kept the dead session
       for 85 s (the watchdog) and then redialled the phone's OLD address before falling back to a
       Bluetooth wake. On an address change, drop the session immediately and also try the default
       gateway as the phone's address (on the phone's hotspot the phone is the gateway); check whether

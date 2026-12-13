@@ -15,7 +15,7 @@
 //! - `ble_connect::watch_adapter`: nudges it when the PC's Bluetooth is turned on.
 
 use std::io::ErrorKind;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -164,6 +164,51 @@ pub fn gained_address(before: &[IpAddr], now: &[IpAddr]) -> bool {
     now.iter().any(|ip| !before.contains(ip))
 }
 
+/// The IPv4 default gateway from the text of `/proc/net/route` (columns `Iface Destination Gateway
+/// Flags …`, addresses as little-endian hex). On the phone's own hotspot the phone is the gateway.
+pub fn parse_default_gateway(route_table: &str) -> Option<Ipv4Addr> {
+    route_table.lines().skip(1).find_map(|line| {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        let (destination, gateway, flags) = (cols.get(1)?, cols.get(2)?, u32::from_str_radix(cols.get(3)?, 16).ok()?);
+        // RTF_UP (1) and RTF_GATEWAY (2) on the 0.0.0.0 route.
+        if *destination != "00000000" || flags & 3 != 3 {
+            return None;
+        }
+        let g = u32::from_str_radix(gateway, 16).ok()?;
+        // The kernel prints the address as a host-order u32 on a little-endian machine.
+        (g != 0).then(|| Ipv4Addr::from(g.to_le_bytes()))
+    })
+}
+
+/// This PC's current default gateway, if it has one.
+pub fn default_gateway() -> Option<IpAddr> {
+    std::fs::read_to_string("/proc/net/route").ok().and_then(|t| parse_default_gateway(&t)).map(IpAddr::V4)
+}
+
+/// Whether `ip` lies inside any of this PC's IPv4 subnets, given as (address, netmask) pairs.
+pub fn on_local_subnet(ip: IpAddr, nets: &[(Ipv4Addr, Ipv4Addr)]) -> bool {
+    let IpAddr::V4(ip) = ip else { return true };
+    nets.iter().any(|(addr, mask)| u32::from(ip) & u32::from(*mask) == u32::from(*addr) & u32::from(*mask))
+}
+
+/// (address, netmask) of every IPv4 interface address of this PC (loopback excluded).
+pub fn local_subnets() -> Vec<(Ipv4Addr, Ipv4Addr)> {
+    if_addrs::get_if_addrs()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|i| match i.addr {
+            if_addrs::IfAddr::V4(v4) if !v4.ip.is_loopback() => Some((v4.ip, v4.netmask)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether `ip` is still an address of one of this PC's interfaces (a session bound to an address
+/// that vanished, because the PC moved networks, can never carry traffic again).
+pub fn address_still_present(ip: IpAddr) -> bool {
+    if_addrs::get_if_addrs().map(|all| all.iter().any(|i| i.ip() == ip)).unwrap_or(true)
+}
+
 /// How long the system was suspended between two readings of (boot-time, monotonic) clocks.
 pub fn slept_for(before: (Duration, Duration), now: (Duration, Duration)) -> Duration {
     let boot = now.0.saturating_sub(before.0);
@@ -308,6 +353,23 @@ mod tests {
         assert_eq!(classify(&e(ErrorKind::TimedOut)), Presence::Absent);
         assert_eq!(classify(&e(ErrorKind::HostUnreachable)), Presence::Absent);
         assert_eq!(classify(&e(ErrorKind::NetworkUnreachable)), Presence::Unknown);
+    }
+
+    #[test]
+    fn the_default_gateway_comes_from_the_route_table() {
+        let table = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n\
+                     wlo1\t00000000\t68C9810A\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
+                     wlo1\t00C9810A\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n";
+        assert_eq!(parse_default_gateway(table), Some(Ipv4Addr::new(10, 129, 201, 104)));
+        let none = "Iface\tDestination\tGateway \tFlags\nwlo1\t00C9810A\t00000000\t0001\n";
+        assert_eq!(parse_default_gateway(none), None);
+    }
+
+    #[test]
+    fn subnets_tell_a_stale_phone_address_from_a_current_one() {
+        let nets = [(Ipv4Addr::new(10, 129, 201, 175), Ipv4Addr::new(255, 255, 255, 0))];
+        assert!(on_local_subnet(IpAddr::V4(Ipv4Addr::new(10, 129, 201, 104)), &nets));
+        assert!(!on_local_subnet(IpAddr::V4(Ipv4Addr::new(10, 15, 235, 175)), &nets), "the old network's address");
     }
 
     #[test]

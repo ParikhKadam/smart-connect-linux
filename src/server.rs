@@ -84,6 +84,8 @@ pub struct Daemon {
     pub status: StatusHub,
     /// Desktop-side Disconnect: ends the active session.
     kick: tokio::sync::Notify,
+    /// Signalled when this PC's LAN addresses change (sessions bound to a vanished address end).
+    addresses_changed: tokio::sync::Notify,
     /// Messages for the phone from desktop-side features (notification clicks…).
     pub to_phone: broadcast::Sender<PhoneCommand>,
     /// Every frame from the phone as (serviceId, data), for desktop clients (`watch`), e.g. the
@@ -137,6 +139,7 @@ impl Daemon {
             phone_ip: Mutex::new(phone_ip),
             status,
             kick: tokio::sync::Notify::new(),
+            addresses_changed: tokio::sync::Notify::new(),
             to_phone: broadcast::channel(32).0,
             from_phone: broadcast::channel(256).0,
             notifier: std::sync::OnceLock::new(),
@@ -282,6 +285,7 @@ impl Daemon {
         info!(old = ?*cur, new = ?ips, "LAN addresses changed");
         *cur = ips;
         drop(cur);
+        self.addresses_changed.notify_waiters();
         if !self.is_connected() {
             *self.invite.lock().unwrap() = None;
             self.invite_notify.notify_one();
@@ -385,7 +389,8 @@ pub async fn serve(daemon: Arc<Daemon>, listener: TcpListener, acceptor: TlsAcce
 async fn handle(daemon: Arc<Daemon>, acceptor: TlsAcceptor, tcp: TcpStream, peer: SocketAddr) -> Result<()> {
     info!(%peer, "TCP connection");
     // The PC address the phone reached us on: helpers offer WebRTC candidates on it only.
-    let local_ip = tcp.local_addr().ok().map(|a| a.ip().to_string());
+    let local_addr = tcp.local_addr().ok().map(|a| a.ip().to_canonical());
+    let local_ip = local_addr.map(|a| a.to_string());
     // Peek the first bytes (non-destructive, MSG_PEEK) so we can see what protocol the
     // client actually speaks: a TLS record starts 0x16 0x03; "GET " (0x47) is a plaintext
     // WebSocket/HTTP handshake. The phone is sending us non-TLS first bytes.
@@ -543,7 +548,7 @@ async fn handle(daemon: Arc<Daemon>, acceptor: TlsAcceptor, tcp: TcpStream, peer
     // A verified session (phone- or desktop-initiated) means the user wants to be connected.
     daemon.clear_phone_close();
     daemon.phone_said_bye.store(false, Ordering::SeqCst);
-    let result = session_loop(&mut tx, &mut rx, &mut log, peer, &daemon, &stable_id).await;
+    let result = session_loop(&mut tx, &mut rx, &mut log, peer, local_addr, &daemon, &stable_id).await;
     if daemon.active_sessions.fetch_sub(1, Ordering::SeqCst) == 1 {
         let _ = daemon.connected_tx.send(false);
         daemon.invite_notify.notify_one();
@@ -564,6 +569,7 @@ async fn session_loop<S, R>(
     rx: &mut R,
     log: &mut SessionLog,
     peer: SocketAddr,
+    local_addr: Option<IpAddr>,
     daemon: &Daemon,
     phone_id: &str,
 ) -> Result<()>
@@ -669,6 +675,14 @@ where
             cmd = to_phone.recv() => {
                 if let Ok((service_id, data)) = cmd {
                     send(tx, log, peer, &WsMsg::outgoing(device_id, service_id, data)).await?;
+                }
+            }
+            _ = daemon.addresses_changed.notified() => {
+                // The PC moved networks: a session bound to an address that no longer exists can
+                // never carry another byte, so end it now instead of waiting out the silence
+                // limit, and let the reconnect loop find the phone on the new network.
+                if local_addr.is_some_and(|a| !crate::reconnect::address_still_present(a)) {
+                    bail!("this PC's address {} is gone (it changed networks); ending the session", local_addr.map(|a| a.to_string()).unwrap_or_default());
                 }
             }
             _ = daemon.kick.notified() => {
