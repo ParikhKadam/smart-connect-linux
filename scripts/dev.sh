@@ -14,7 +14,8 @@
 #                                        image -> target-host/helpers/<crate>. Release profile, like the
 #                                        AppImage, unless --debug. Crates: smartconnect-mirror,
 #                                        smartconnect-crosscontrol, smartconnect-display,
-#                                        smartconnect-webcam, smartconnect-files, smartconnect-fex
+#                                        smartconnect-webcam, smartconnect-files, smartconnect-fex,
+#                                        smartconnect-gui (GTK 4 app; the GUI is not in the default)
 #   scripts/dev.sh install-helpers [--force] <squashfs-root> [crate...]
 #                                        copy target-host/helpers/<crate> over the same-named program in
 #                                        <squashfs-root>/shared/bin (the real binaries; bin/ is a launcher)
@@ -38,7 +39,7 @@ IMAGE=smartconnect-dev:latest
 CACHE_VOLUME=smartconnect-dev-cache
 ARCH_IMAGE=smartconnect-arch-dev:latest
 ARCH_CACHE_VOLUME=smartconnect-arch-dev-cache
-HELPERS="smartconnect-mirror smartconnect-crosscontrol smartconnect-display smartconnect-webcam smartconnect-files smartconnect-fex"
+HELPERS="smartconnect-mirror smartconnect-crosscontrol smartconnect-display smartconnect-webcam smartconnect-files smartconnect-fex smartconnect-gui"
 root=$(cd "$(dirname "$0")/.." && pwd)
 out_dir="$root/target-host"
 helpers_dir="$out_dir/helpers"

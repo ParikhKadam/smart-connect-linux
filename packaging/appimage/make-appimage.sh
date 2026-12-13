@@ -23,7 +23,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$root/dist"
 
 "$DOCKER" run --rm --network=host --security-opt label=disable \
-	-e CI=1 -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+	-e CI=1 -e SMARTCONNECT_PACMAN_MIRROR -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
 	-v "$root":/src:ro \
 	-v "$root/dist":/out \
 	-v smartconnect-appimage-cache:/cache \

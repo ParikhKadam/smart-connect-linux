@@ -3,9 +3,21 @@
 # and friends that the AppImage bundles (the AppImage is built from the same Arch repositories).
 # Keep the package list in sync with that script. Everything is baked in here, once: a helper build
 # never runs pacman, and the Rust toolchain is already installed.
+# syntax=docker/dockerfile:1
 FROM archlinux:latest
 
-RUN sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --retry 3 --retry-delay 2 -sSL -C - -f -o %o %u|" /etc/pacman.conf \
+# The package mirror. pkgbuild.com's geo mirror stalled for long periods during the first builds, so
+# the default is a mirror that measured faster. Fallbacks, if a build stalls again:
+#   docker build --build-arg PACMAN_MIRROR=https://mirror.leaseweb.net/archlinux ...
+#   docker build --build-arg PACMAN_MIRROR=https://mirror.osbeck.com/archlinux ...
+ARG PACMAN_MIRROR=https://mirror.rackspace.com/archlinux
+
+# The pacman cache is a BuildKit cache mount, not a layer: a failed or stalled download keeps the
+# packages it already has, so a retried build resumes instead of starting over. The curl transfer
+# aborts when it has moved less than 20 kB/s for 20 s (a stalled connection), and pacman retries.
+RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
+	printf 'Server = %s/$repo/os/$arch\n' "$PACMAN_MIRROR" > /etc/pacman.d/mirrorlist \
+	&& sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --retry 3 --retry-delay 2 --speed-limit 20000 --speed-time 20 -sSL -C - -f -o %o %u|" /etc/pacman.conf \
 	&& pacman -Syu --noconfirm --needed \
 		base-devel git curl patchelf strace file zsync rustup \
 		gtk4 libadwaita dbus fuse3 openssl \
@@ -13,9 +25,7 @@ RUN sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --r
 		gst-plugin-pipewire gst-plugin-va libnice pipewire libpulse \
 		mesa intel-media-driver libva \
 		wl-clipboard xclip avahi libxkbcommon libnotify \
-		adwaita-icon-theme >/dev/null \
-	&& pacman -Scc --noconfirm >/dev/null 2>&1 \
-	&& rm -rf /var/cache/pacman/pkg/*
+		adwaita-icon-theme
 
 # The toolchain lives in /opt (read-only for the host uid the script runs the container as).
 # Registry, target directory and CARGO_HOME for a run are the volume mounted at /cache (scripts/dev.sh).

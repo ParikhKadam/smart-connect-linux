@@ -19,7 +19,11 @@ GST_PLUGINS="coreelements app typefindfunctions playback autodetect debug audioc
 	nice dtls srtp sctp opus x264 libav va pipewire pulseaudio opengl waylandsink video4linux2"
 
 echo "==> Packages"
-sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --retry 3 --retry-delay 2 -sSL -C - -f -o %o %u|" /etc/pacman.conf
+# A slow or stalling package mirror: SMARTCONNECT_PACMAN_MIRROR=https://mirror.rackspace.com/archlinux
+if [ -n "${SMARTCONNECT_PACMAN_MIRROR:-}" ]; then
+	printf 'Server = %s/$repo/os/$arch\n' "$SMARTCONNECT_PACMAN_MIRROR" > /etc/pacman.d/mirrorlist
+fi
+sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --retry 3 --retry-delay 2 --speed-limit 20000 --speed-time 20 -sSL -C - -f -o %o %u|" /etc/pacman.conf
 pacman -Syu --noconfirm --needed \
 	base-devel git curl patchelf strace file zsync rustup \
 	gtk4 libadwaita dbus fuse3 openssl \

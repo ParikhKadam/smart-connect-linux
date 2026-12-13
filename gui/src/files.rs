@@ -250,6 +250,9 @@ pub struct FilesPage {
     auto_mount: adw::SwitchRow,
     /// The "Share with the phone" section (PC→phone, `smartconnect-files serve`).
     share: Rc<ShareSection>,
+    /// The "Send to the phone" buttons (disabled while the phone is not connected).
+    send_files: gtk::Button,
+    send_folder: gtk::Button,
     st: RefCell<State>,
     /// A poll timer is running: don't start a second one.
     watching: Cell<bool>,
@@ -419,6 +422,31 @@ impl FilesPage {
         // ── 4. SFTP Server Section ───────────────────────────────────────────
         let (share, share_widget) = ShareSection::build(toasts);
 
+        // ── Send to the phone: PC→phone files (daemon `send_files`; the phone asks to accept) ──
+        let send_files = row_action_button("Send files…", false);
+        let send_folder = row_action_button("Send folder…", false);
+        send_files.set_sensitive(false);
+        send_folder.set_sensitive(false);
+        let send_text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).hexpand(true).valign(gtk::Align::Center).build();
+        send_text.append(&gtk::Label::builder().label("Send to the phone").xalign(0.0).css_classes(["sc-row-title"]).build());
+        send_text.append(
+            &gtk::Label::builder()
+                .label("Pick files or a folder, or drop them here. The phone asks you to accept them.")
+                .xalign(0.0)
+                .wrap(true)
+                .css_classes(["sc-row-helper"])
+                .build(),
+        );
+        let send_actions = gtk::Box::builder().spacing(crate::tokens::SPACE_2).valign(gtk::Align::Center).build();
+        send_actions.append(&send_files);
+        send_actions.append(&send_folder);
+        let send_row = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(crate::tokens::SPACE_3).css_classes(["sc-row"]).valign(gtk::Align::Center).build();
+        send_row.append(&send_text);
+        send_row.append(&send_actions);
+        let send_surf = surface();
+        send_surf.append(&send_row);
+        let send_section = section("Send to the phone", None, &send_surf);
+
         let column = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(crate::tokens::SPACE_10)
@@ -429,6 +457,7 @@ impl FilesPage {
             .build();
         column.append(&header);
         column.append(&notice);
+        column.append(&send_section);
         column.append(&storage_section);
         column.append(&quick_group);
         column.append(&settings_group);
@@ -449,6 +478,8 @@ impl FilesPage {
             location,
             auto_mount,
             share,
+            send_files,
+            send_folder,
             st: RefCell::new(State {
                 connected: false,
                 phase: Phase::Unmounted,
@@ -478,6 +509,7 @@ impl FilesPage {
         });
         *page_ref.borrow_mut() = Some(Rc::downgrade(&page));
         page.connect_signals(&change);
+        page.connect_send(&send_section);
         page.sync_from_prefs();
         page.refresh();
 
@@ -528,7 +560,77 @@ impl FilesPage {
         });
     }
 
+    /// Wires the send buttons and makes the whole section a drop target for files and folders.
+    fn connect_send(self: &Rc<Self>, area: &impl IsA<gtk::Widget>) {
+        let weak = Rc::downgrade(self);
+        self.send_files.connect_clicked(move |b| {
+            let Some(p) = weak.upgrade() else { return };
+            let dialog = gtk::FileDialog::builder().title("Choose files to send to the phone").accept_label("Send").build();
+            let parent = b.root().and_downcast::<gtk::Window>();
+            dialog.open_multiple(parent.as_ref(), gio::Cancellable::NONE, move |res| match res {
+                Ok(list) => {
+                    let paths: Vec<PathBuf> = list.iter::<gio::File>().flatten().filter_map(|f| f.path()).collect();
+                    p.send_paths(paths);
+                }
+                Err(e) if !e.matches(gtk::DialogError::Dismissed) => p.toast(&format!("Could not choose files: {e}")),
+                Err(_) => {}
+            });
+        });
+        let weak = Rc::downgrade(self);
+        self.send_folder.connect_clicked(move |b| {
+            let Some(p) = weak.upgrade() else { return };
+            let dialog = gtk::FileDialog::builder().title("Choose a folder to send to the phone").accept_label("Send").build();
+            let parent = b.root().and_downcast::<gtk::Window>();
+            dialog.select_folder(parent.as_ref(), gio::Cancellable::NONE, move |res| match res {
+                Ok(file) => {
+                    if let Some(path) = file.path() {
+                        p.send_paths(vec![path]);
+                    }
+                }
+                Err(e) if !e.matches(gtk::DialogError::Dismissed) => p.toast(&format!("Could not choose a folder: {e}")),
+                Err(_) => {}
+            });
+        });
+        let drop = gtk::DropTarget::new(gtk::gdk::FileList::static_type(), gtk::gdk::DragAction::COPY);
+        let weak = Rc::downgrade(self);
+        drop.connect_drop(move |_, value, _, _| {
+            let Some(p) = weak.upgrade() else { return false };
+            let Ok(list) = value.get::<gtk::gdk::FileList>() else { return false };
+            let paths: Vec<PathBuf> = list.files().iter().filter_map(|f| f.path()).collect();
+            p.send_paths(paths);
+            true
+        });
+        area.add_controller(drop);
+    }
+
+    /// Asks the daemon to offer `paths` to the phone (it streams them from disk; the phone accepts).
+    fn send_paths(self: &Rc<Self>, paths: Vec<PathBuf>) {
+        if paths.is_empty() {
+            return;
+        }
+        if !self.st.borrow().connected {
+            self.toast("The phone is not connected");
+            return;
+        }
+        let strs: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        let line = serde_json::json!({ "cmd": "send_files", "paths": strs, "service_id": 0 }).to_string();
+        let count = paths.len();
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let res = gio::spawn_blocking(move || crate::daemon::command(&line)).await;
+            let Some(p) = weak.upgrade() else { return };
+            match res {
+                Ok(Ok(r)) if r.ok => p.toast(&format!("Offered {count} item{} to the phone: accept it there", if count == 1 { "" } else { "s" })),
+                Ok(Ok(r)) => p.toast(&format!("Could not send: {}", r.message)),
+                Ok(Err(e)) => p.toast(&format!("Could not send: {e}")),
+                Err(_) => p.toast("Could not send: the request failed"),
+            }
+        });
+    }
+
     pub fn set_connected(self: &Rc<Self>, connected: bool) {
+        self.send_files.set_sensitive(connected);
+        self.send_folder.set_sensitive(connected);
         self.share.set_connected(connected);
         let changed = {
             let mut st = self.st.borrow_mut();
