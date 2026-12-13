@@ -83,7 +83,7 @@ Key: ✅ verified on a physical Motorola phone · 🟡 implemented and unit/mock
 | **Pairing & Reconnect** | QR code pairing, auto-reconnect, Bluetooth LE wake | ✅ | No root, ADB, or phone-side mods required |
 | **Screen & App Streaming** | Full-screen mirror, individual app windows, high-res icons | ✅ | H.264 over WebRTC (`smartconnect-mirror`); dynamic window resize 🟡 |
 | **Wireless Second Display** | Extend/duplicate desktop to phone, scaling, touch & OSK | ✅ | Tested on GNOME, Hyprland, niri (`vkms`); KDE & sway 🟡 |
-| **Cross Control** | Edge-triggered mouse and keyboard sharing | ✅ | Wayland layer-shell (wlroots/niri) & InputCapture portal (GNOME) |
+| **Cross Control** | Edge-triggered mouse and keyboard sharing | ✅ | Wayland layer-shell (wlroots/niri) & InputCapture portal (GNOME); pure X11 (XFixes barrier + grab) 🟡 |
 | **Phone Webcam** | PipeWire node & `v4l2loopback`, camera flip, GTK/Noctalia UI | ✅ | Core streaming + flip verified on phone; UI controls & profiles 🟡 |
 | **Files & Storage** | Mount `/sdcard` at `~/Phone`, share PC folder to phone | ✅ | NFSv3 over mutual TLS (`smartconnect-files`); file push/pull CLI ❌ |
 | **Notifications & Clipboard** | Desktop notifications, quick reply, two-way text clipboard | ✅ | Remote action buttons, per-app mute, and SMS API 🟡 |

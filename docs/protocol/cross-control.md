@@ -135,6 +135,13 @@ held, or on Ctrl+Alt+Esc. It then releases held keys and buttons, sends `cmd 4` 
 and puts the PC pointer just inside the edge at the matching position. While the pointer is still
 in the edge strip, entering again needs a deliberate outward push of about 25 pixels.
 
+Implementation note for X11 (INFERRED from the X protocol, not yet seen on a phone): the `x11`
+backend puts an XFixes pointer barrier on the chosen edge (XInput 2 `BarrierHit` reports the push,
+then the barrier is released), and while the phone is in control it grabs the pointer and keyboard
+on the root window, hides the cursor, takes motion, buttons, wheel and keys from XInput 2 raw events
+and pins the pointer at the monitor centre. The wire messages are the same as on Wayland. The
+Ctrl+Alt+Esc return and the return position are the same too.
+
 Implementation note for Wayland (OBSERVED in this project): a 1-pixel layer-shell strip on the
 chosen edge detects arrival; while the phone is controlled, a transparent fullscreen overlay holds
 exclusive keyboard focus, the pointer is locked (pointer-constraints), relative motion comes from

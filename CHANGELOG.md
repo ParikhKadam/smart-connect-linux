@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The READM
 
 ### Added
 
+- CI: `.github/workflows/build-appimage.yml` builds the AppImage on GitHub (artifact on every push and pull request; a `v*` tag attaches it to a pre-release). The AppImage build script also accepts `SMARTCONNECT_PACMAN_MIRROR` (a faster Arch mirror) and aborts a stalled download after 20 s.
+- GUI: a "Send to the phone" section on the Files page: **Send files…**, **Send folder…** and drag-and-drop onto the section offer files or folders to the phone (the daemon's `send_files`; the phone asks to accept). Not yet compiled or tried on a phone.
+- Cross Control on pure X11 sessions (Xorg, GNOME on X11): a new `x11` backend in `smartconnect-crosscontrol` (`--backend x11`, picked by `auto` when there is no Wayland display). It places an XFixes pointer barrier on the phone's edge, grabs the pointer and keyboard while the phone is in control (raw XInput 2 input), hides the PC cursor, and returns with Ctrl+Alt+Esc or by pushing back. Unverified on a phone: the pieces are tested against a virtual X server, not a real session.
 - App-stream windows turn with the phone: the phone keeps the frame size and rotates the content inside it when a video goes full screen, so the helper now turns the picture back (`videoflip`, bundled in the AppImage) from the phone's rotation message (svc 15 cmd 16) and turns the window to match (X11). Verified on a phone (full-screen YouTube turns the picture and the window).
 - App-stream jitter buffer raised to 400 ms (`SMARTCONNECT_MIRROR_LATENCY`): on your Wi-Fi, ping spikes of ~190 ms made re-sent packets arrive too late for the 200 ms default.
 - `SMARTCONNECT_MIRROR_SIZE` / `SMARTCONNECT_MIRROR_DENSITY` experiment knobs for the size the phone streams an app at (it picks about half its screen: 600x1334 on a 1200x2670 phone), and the helper logs the phone's audio-app list (service 15 cmd 21).

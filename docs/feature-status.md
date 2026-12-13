@@ -63,6 +63,7 @@ This document tracks the implementation and verification status of every Smart C
 | **Edge-Triggered Mouse Sharing** | ✅ | Moving mouse past screen edge smoothly transfers pointer control to the phone. |
 | **Cross Control on GNOME** | ✅ | Implemented via the modern `xdg-desktop-portal` InputCapture portal. |
 | **Cross Control on wlroots / niri** | ✅ | Uses `wlr-layer-shell` invisible edge barrier strips and pointer constraints. |
+| **Cross Control on pure X11** | 🟡 | `--backend x11`: XFixes pointer barrier on the edge, XInput 2 raw input with a pointer and keyboard grab. Tested on a virtual X server only; not yet on a phone. |
 | **Visual Edge Position Editor** | 🟡 | Interactive arrangement card in GTK app to position phone along left, right, top, or bottom edges. |
 
 ### 5. Phone as a Second Monitor

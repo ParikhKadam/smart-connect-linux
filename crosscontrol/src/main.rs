@@ -5,15 +5,18 @@
 //! and buttons, wheel and keys go to the phone over svc 16 with displayId 0. Pushing back past the
 //! shared edge (or Ctrl+Alt+Esc) returns control to the PC.
 //!
-//! Two ways to grab input, picked by `--backend` (default: whichever the desktop supports):
+//! Three ways to see the edge and grab input, picked by `--backend` (default: whichever the
+//! session supports):
 //! - `layer-shell`: a 1-px wlr-layer-shell strip plus pointer lock (niri, sway, Hyprland, KDE).
-//! - `portal`: the xdg-desktop-portal InputCapture barrier plus libei (GNOME).
+//! - `portal`: the xdg-desktop-portal InputCapture barrier plus libei (GNOME on Wayland).
+//! - `x11`: an XFixes pointer barrier plus an XInput 2 pointer and keyboard grab (plain Xorg).
 //!
 //! See docs/protocol/cross-control.md.
 
 mod core;
 mod layer;
 mod portal;
+mod x11;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::fd::{AsRawFd, RawFd};
@@ -118,7 +121,8 @@ fn parse_args() -> Result<Opts> {
                     Some("auto") => Backend::Auto,
                     Some("layer-shell") => Backend::LayerShell,
                     Some("portal") => Backend::Portal,
-                    v => bail!("--backend auto|layer-shell|portal (got {v:?})"),
+                    Some("x11") => Backend::X11,
+                    v => bail!("--backend auto|layer-shell|portal|x11 (got {v:?})"),
                 }
             }
             "--output" => o.output = args.next(),
@@ -128,14 +132,16 @@ fn parse_args() -> Result<Opts> {
             "--accept" => o.accept = true,
             "-h" | "--help" => {
                 println!(
-                    "smartconnect-crosscontrol [--edge left|right|top|bottom] [--span START:END] [--backend auto|layer-shell|portal]\n\
+                    "smartconnect-crosscontrol [--edge left|right|top|bottom] [--span START:END] [--backend auto|layer-shell|portal|x11]\n\
                      \x20                         [--output NAME] [--gain 1.6] [--exit-px 12] [--no-in-use-cap] [--accept]\n\
                      Push the pointer into the chosen screen edge to control the phone; push back (or Ctrl+Alt+Esc) to return.\n\
                      --edge/--span: where the phone sits (span = part of the edge, fractions from the top/left; default 0:1).\n\
                      Defaults come from {} (the GTK app's Cross Control page writes it).\n\
                      --backend: layer-shell = edge strip + pointer lock (niri, sway, Hyprland, KDE); portal = InputCapture\n\
-                     portal (GNOME; asks once for permission); auto (default) = layer-shell when available, else portal.\n\
-                     --output only applies to layer-shell (the portal puts a barrier on that edge of every monitor).",
+                     portal (GNOME on Wayland; asks once for permission); x11 = pointer barrier + grab on a plain Xorg\n\
+                     session (GNOME on X11); auto (default) = x11 on an X session without Wayland (or XDG_SESSION_TYPE=x11),\n\
+                     else layer-shell when available, else portal.\n\
+                     --output only applies to layer-shell (the portal and x11 put a barrier on that edge of every monitor).",
                     config_path().display()
                 );
                 std::process::exit(0);
@@ -245,17 +251,35 @@ fn main() -> Result<()> {
         libc::signal(libc::SIGTERM, on_signal as *const () as usize);
     }
     let backend = match opts.backend {
-        Backend::Auto if layer::available() => Backend::LayerShell,
-        Backend::Auto => Backend::Portal,
+        Backend::Auto => {
+            let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+            auto_backend(env("WAYLAND_DISPLAY").is_some(), env("DISPLAY").is_some(), env("XDG_SESSION_TYPE").as_deref(), layer::available)
+        }
         b => b,
     };
-    println!("backend: {}", if backend == Backend::Portal { "InputCapture portal" } else { "layer-shell" });
+    let name = match backend {
+        Backend::Portal => "InputCapture portal",
+        Backend::X11 => "X11 (pointer barrier + grab)",
+        _ => "layer-shell",
+    };
+    println!("backend: {name}");
     println!("phone on the {:?} edge, span {:.2}..{:.2}", opts.edge, opts.span.0, opts.span.1);
     let core = Core::new(opts, Daemon::connect()?);
     match backend {
         Backend::Portal => portal::run(core),
+        Backend::X11 => x11::run(core),
         _ => layer::run(core),
     }
+}
+
+/// The backend for `--backend auto`. A plain X session (DISPLAY, no WAYLAND_DISPLAY, or
+/// XDG_SESSION_TYPE=x11 with DISPLAY set) is X11, since the portal fails there. Anything else:
+/// layer-shell when the compositor has it, else the portal. `layer_shell` is only asked when needed.
+fn auto_backend(wayland: bool, x_display: bool, session_type: Option<&str>, layer_shell: impl FnOnce() -> bool) -> Backend {
+    if x_display && (!wayland || session_type == Some("x11")) {
+        return Backend::X11;
+    }
+    if layer_shell() { Backend::LayerShell } else { Backend::Portal }
 }
 
 #[cfg(test)]
@@ -269,6 +293,23 @@ mod tests {
         assert_eq!(parse_span("0.8:0.2"), None);
         assert_eq!(parse_span("0.5:1.2"), None);
         assert_eq!(parse_span("half"), None);
+    }
+
+    #[test]
+    fn auto_picks_x11_on_a_plain_x_session() {
+        let no_layer = || panic!("layer-shell must not be probed on an X session");
+        assert_eq!(auto_backend(false, true, Some("x11"), no_layer), Backend::X11);
+        assert_eq!(auto_backend(false, true, None, no_layer), Backend::X11, "DISPLAY alone is enough");
+        assert_eq!(auto_backend(true, true, Some("x11"), no_layer), Backend::X11, "XDG_SESSION_TYPE=x11 wins");
+    }
+
+    #[test]
+    fn auto_keeps_the_wayland_order() {
+        assert_eq!(auto_backend(true, false, Some("wayland"), || true), Backend::LayerShell);
+        assert_eq!(auto_backend(true, false, Some("wayland"), || false), Backend::Portal);
+        assert_eq!(auto_backend(true, true, Some("wayland"), || true), Backend::LayerShell, "XWayland next to Wayland stays Wayland");
+        assert_eq!(auto_backend(false, false, Some("x11"), || false), Backend::Portal, "no display at all");
+        assert_eq!(auto_backend(false, false, None, || true), Backend::LayerShell);
     }
 
     #[test]

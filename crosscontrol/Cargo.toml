@@ -3,7 +3,7 @@ name = "smartconnect-crosscontrol"
 version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "Cross Control (svc 26): glide the PC mouse+keyboard onto a Smart Connect phone (Wayland layer-shell + pointer lock, or the InputCapture portal)"
+description = "Cross Control (svc 26): glide the PC mouse+keyboard onto a Smart Connect phone (Wayland layer-shell + pointer lock, the InputCapture portal, or X11 barrier + grab)"
 
 [[bin]]
 name = "smartconnect-crosscontrol"
@@ -21,5 +21,8 @@ wayland-protocols = { version = "0.32", features = ["client", "unstable", "stagi
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "input_capture"] }
 reis = { version = "0.7.1", features = ["async-io"] }
 async-io = "2"
+# X11 backend: XFixes pointer barrier and cursor hide, XInput 2 raw input and grabs, RandR monitors.
+# Pure Rust (no libxcb); the same x11rb 0.13 the workspace already locks.
+x11rb = { version = "0.13", features = ["xfixes", "xinput", "randr"] }
 futures-lite = "2"
 futures-util = { version = "0.3", default-features = false }

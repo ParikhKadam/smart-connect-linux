@@ -25,7 +25,7 @@ This page details the hardware, kernel, desktop environment, and network require
 - **D-Bus & systemd**: A standard systemd user session (`systemctl --user`).
 - **mDNS / DNS-SD**: `avahi-daemon` enabled and running for local device discovery.
 - **Bluetooth**: `bluez` service active with Bluetooth LE support for waking backgrounded phone apps.
-- **Clipboard**: `wl-clipboard` (Wayland), or `xclip` on a pure X11 session (the clipboard is followed through XFixes and written with `xclip`). On X11, Cross Control and the phone-as-display feature are not available.
+- **Clipboard**: `wl-clipboard` (Wayland), or `xclip` on a pure X11 session (the clipboard is followed through XFixes and written with `xclip`). On X11, Cross Control uses the `x11` backend (XFixes and XInput 2, both standard on Xorg; not yet verified on a phone), and the phone-as-display feature is not available.
 - **Media Engine**: GStreamer 1.22+ with `webrtcbin`, `libnice`, `gst-plugins-good`, and `gst-plugins-bad`.
 - **FUSE**: `fuse3` (specifically the `fusermount3` binary) for mounting phone storage.
 

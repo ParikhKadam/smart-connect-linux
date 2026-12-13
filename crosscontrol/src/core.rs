@@ -32,10 +32,12 @@ impl Edge {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Backend {
-    /// wlr-layer-shell when the compositor has it, else the portal.
+    /// X11 on a plain X session, else wlr-layer-shell when the compositor has it, else the portal.
     Auto,
     LayerShell,
     Portal,
+    /// Xorg (XFixes pointer barrier, XInput 2 raw input, pointer grab).
+    X11,
 }
 
 pub struct Opts {

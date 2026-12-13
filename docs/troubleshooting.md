@@ -240,6 +240,9 @@ For GStreamer-level detail, run the viewer by hand with
 | `InputCapture.CreateSession (was the prompt declined?)` | The desktop's "allow input capture" prompt was declined or closed. Start Cross Control again and allow it. |
 | `the desktop accepted no pointer barrier on the … edge` | That edge touches another monitor on every screen. Pick an outer edge with `--edge`. |
 | `the desktop disabled input capture` | The permission was revoked or the portal session ended. Start Cross Control again. |
+| `cannot connect to the X server` / `pointer barrier refused` / `polling the pointer instead` (x11) | No X display: set `DISPLAY` (the helper needs the session's environment). A refused barrier is logged and the pointer is polled instead, which still works. |
+| `cannot grab the pointer and keyboard (another program holds them)` (x11) | Some client holds the pointer or keyboard grab (a menu or a drag, for example). Push into the edge again once it is released. |
+| `the pointer or keyboard grab was taken away` / `no svc 26 message from the phone for 120 s` (x11) | The capture was ended on purpose as a safety measure, and the input is back on the PC. Push into the edge to start again. |
 | `missing zwp_pointer_constraints_v1 …` / `no pointer-constraints: relying on relative motion only` | It still works, but the PC cursor isn't locked while you control the phone. |
 | `no svc26 cmd 2 reply from the phone within 4 s` | The phone didn't answer. Check that it is connected (`smartconnectd status`), and restart the daemon if you just updated it. |
 | `cross control DENIED by phone` | Allow Cross Control on the phone (it may show a permission prompt), then push into the edge again. |

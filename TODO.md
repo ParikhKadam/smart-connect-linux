@@ -29,7 +29,7 @@ about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz
    - [ ] Capture the service 21 (R4 audio) command numbers, then Opus over WebRTC for app streams.
    - [ ] Volume both ways and audio-output selection (needs a capture).
 3. **X11 ports of Wayland-only features.**
-   - [ ] Cross control on X11: XTest/XInput2 injection, screen-edge detection (XRandR geometry).
+   - [ ] Cross control on X11: XTest/XInput2 injection, screen-edge detection (XRandR geometry). Written (`--backend x11`: XFixes pointer barrier, XInput 2 raw input, pointer grab); awaiting a phone test on a real X session.
    - [ ] Phone as display on X11: capture (XShm/XComposite or PipeWire), virtual monitor via RandR
      `--setmonitor` or a dummy output. Check the GPU driver supports it before building.
    - [ ] Screen share / mirror: confirm the existing mirror works on X11 and test it.
