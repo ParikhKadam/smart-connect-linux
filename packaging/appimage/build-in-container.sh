@@ -15,7 +15,7 @@ TOOLS="wl-copy wl-paste xclip avahi-publish avahi-browse xkbcli notify-send"
 # GStreamer plugins the programs use (everything else is left out: gst-plugins-bad alone pulls in
 # dozens of libraries). webrtcbin needs nice, dtls, srtp, sctp, rtp and rtpmanager.
 GST_PLUGINS="coreelements app typefindfunctions playback autodetect debug audioconvert audioresample
-	audiotestsrc volume videoconvertscale videorate videotestsrc videoparsersbad rtp rtpmanager webrtc
+	audiotestsrc volume videoconvertscale videofilter videorate videotestsrc videoparsersbad rtp rtpmanager webrtc
 	nice dtls srtp sctp opus x264 libav va pipewire pulseaudio opengl waylandsink video4linux2"
 
 echo "==> Packages"

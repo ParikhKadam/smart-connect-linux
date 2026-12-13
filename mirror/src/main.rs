@@ -228,6 +228,11 @@ struct Session {
     webrtc: gst::Element,
     title: Mutex<String>,
     tag: Mutex<Option<gst::Element>>,
+    /// `videoflip`: turns the picture when the phone rotates (it keeps the frame size and rotates
+    /// the content inside it, so the receiver has to turn it back).
+    flip: Mutex<Option<gst::Element>>,
+    /// The last rotation (0..3) the phone reported, applied when the decoder bin appears.
+    rotation: Mutex<i64>,
     sink: Mutex<Option<gst::Element>>,
     /// The video window's X11 id once known, and the title last written to it.
     xwin: Mutex<Option<(u32, String)>>,
@@ -270,6 +275,8 @@ impl Session {
             webrtc: webrtc.clone(),
             title: Mutex::new(title),
             tag: Mutex::new(None),
+            flip: Mutex::new(None),
+            rotation: Mutex::new(0),
             sink: Mutex::new(None),
             xwin: Mutex::new(None),
         });
@@ -341,8 +348,11 @@ impl Session {
             return Ok(());
         }
         println!("[{}] video arriving: {:?}", self.sid, pad.current_caps().map(|c| c.to_string()));
+        // videoflip (gst-plugins-good) turns the picture when the phone rotates; without it the
+        // stream still shows, just sideways after a rotation.
+        let flip = if gst::ElementFactory::find("videoflip").is_some() { "videoflip name=flip video-direction=identity ! " } else { "" };
         let desc = format!(
-            "queue ! rtph264depay ! h264parse ! {} ! videoconvert name=conv ! taginject name=tag ! {} name=sink sync=false",
+            "queue ! rtph264depay ! h264parse ! {} ! videoconvert name=conv ! {flip}taginject name=tag ! {} name=sink sync=false",
             pick_decoder(),
             pick_sink()
         );
@@ -350,6 +360,8 @@ impl Session {
         let tag = bin.by_name("tag").context("no taginject")?;
         tag.set_property("tags", title_tags(&self.title.lock().unwrap()));
         *self.tag.lock().unwrap() = Some(tag);
+        *self.flip.lock().unwrap() = bin.by_name("flip");
+        self.apply_rotation();
         *self.sink.lock().unwrap() = bin.by_name("sink");
         self.pipeline.add(&bin)?;
         // Link before starting the bin, then bring it up to the pipeline's state.
@@ -367,6 +379,28 @@ impl Session {
             gst::PadProbeReturn::Ok
         });
         Ok(())
+    }
+
+    /// The phone's display rotation (Android `Surface.ROTATION_*`: 1 = turned 90° one way, 3 = the
+    /// other, 2 = upside down): turn the picture back so a landscape video is shown upright.
+    fn set_rotation(&self, rotation: i64) {
+        let rotation = rotation.rem_euclid(4);
+        if std::mem::replace(&mut *self.rotation.lock().unwrap(), rotation) != rotation {
+            println!("[{}] the phone rotated to {}°: turning the picture", self.sid, rotation * 90);
+            self.apply_rotation();
+        }
+    }
+
+    fn apply_rotation(&self) {
+        let dir = match *self.rotation.lock().unwrap() {
+            1 => "90l",
+            2 => "180",
+            3 => "90r",
+            _ => "identity",
+        };
+        if let Some(f) = self.flip.lock().unwrap().as_ref() {
+            f.set_property_from_str("video-direction", dir);
+        }
     }
 
     fn set_title(&self, title: &str) {
@@ -1121,6 +1155,11 @@ impl Host {
             16 | 23 => {
                 if let Some(s) = mine {
                     println!("[{}] cmd {cmd}: rotation {} display {}", s.sid, body["rotation"], body["displayId"]);
+                    if cmd == 16 {
+                        if let Some(r) = body["rotation"].as_i64() {
+                            s.set_rotation(r);
+                        }
+                    }
                     s.learn_display(&body);
                 }
             }
