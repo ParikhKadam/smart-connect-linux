@@ -247,6 +247,13 @@ impl Session {
         let SessionInfo { sid, pkg, user_id, cmp, shortcut_id, title, headless } = info;
         let pipeline = gst::Pipeline::with_name(&format!("session-{sid}"));
         let webrtc = gst::ElementFactory::make("webrtcbin").property_from_str("bundle-policy", "max-bundle").build()?;
+        // The jitter buffer holds packets this long waiting for retransmissions (webrtcbin's default
+        // is 200 ms; Wi-Fi latency spikes of ~200 ms made a re-sent packet arrive too late, and the
+        // picture broke into blocks until the next keyframe). SMARTCONNECT_MIRROR_LATENCY=ms.
+        let latency = std::env::var("SMARTCONNECT_MIRROR_LATENCY").ok().and_then(|v| v.parse::<u32>().ok()).unwrap_or(400);
+        if webrtc.find_property("latency").is_some() {
+            webrtc.set_property("latency", latency);
+        }
         pipeline.add(&webrtc)?;
         let s = Arc::new(Session {
             sid,

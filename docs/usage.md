@@ -922,6 +922,7 @@ smartconnect-mirror [--host [--resize] | --desktop | --app PKG [CMP] | --list-ap
 | `SMARTCONNECT_MIRROR_RESIZE=1` | Same as `--resize` for a host. |
 | `SMARTCONNECT_MIRROR_SIZE=WxH` | Experiment: the bound (default `1920x1080`) our app-stream request asks the phone to fit the app into. The phone answers with its own size (cmd 3), which the helper logs. |
 | `SMARTCONNECT_MIRROR_DENSITY=N` | Experiment: the `displayDensity` of that request (default `160`). |
+| `SMARTCONNECT_MIRROR_LATENCY=ms` | Jitter-buffer time for app streams (default `400`). Longer gives lost packets time to be re-sent (fewer broken-picture blocks on a jittery Wi-Fi) at the cost of more delay; `200` is GStreamer's default. |
 | `SMARTCONNECT_MIRROR_RTX=0` | Turn off NACK/RTX for the video (on by default; lost packets are re-requested instead of leaving blocks in the picture). |
 | `SMARTCONNECT_ICE_ADDRESSES` | Local addresses offered to the phone for the video: comma-separated IPs and IPv4 CIDRs (`192.168.1.20,10.0.0.0/8`), or `all`. Default: the daemon's `pcAddress`, else private IPv4 addresses on non-virtual interfaces. |
 | `MIRROR_DECODER` | GStreamer H.264 decoder element. Default `vah264dec` if available, else `avdec_h264`. |
