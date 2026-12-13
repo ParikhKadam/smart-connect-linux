@@ -264,6 +264,17 @@ impl Session {
             sink: Mutex::new(None),
             xwin: Mutex::new(None),
         });
+        // webrtcbin only answers NACK and RTX when the transceiver is told to send NACKs; without
+        // it a lost packet is never re-requested and the picture breaks into blocks.
+        if std::env::var("SMARTCONNECT_MIRROR_RTX").map_or(true, |v| v != "0") {
+            webrtc.connect("on-new-transceiver", false, |args| {
+                let t = args[1].get::<gst_webrtc::WebRTCRTPTransceiver>().ok()?;
+                if t.find_property("do-nack").is_some() {
+                    t.set_property("do-nack", true);
+                }
+                None
+            });
+        }
         {
             let w = Arc::downgrade(&s);
             webrtc.connect("on-ice-candidate", false, move |args| {
@@ -402,7 +413,14 @@ impl Session {
         let answer = reply.value("answer")?.get::<gst_webrtc::WebRTCSessionDescription>()?;
         let text = answer.sdp().as_text()?;
         self.webrtc.emit_by_name::<()>("set-local-description", &[&answer, &None::<gst::Promise>]);
-        println!("[{}] answer: {} bytes, H.264={}", self.sid, text.len(), text.contains("H264"));
+        println!(
+            "[{}] answer: {} bytes, H.264={}, NACK={}, RTX={}",
+            self.sid,
+            text.len(),
+            text.contains("H264"),
+            text.contains("nack\r\n") || text.contains("nack\n"),
+            text.contains(" rtx/")
+        );
         self.d.send15(
             4,
             Some(json!({
