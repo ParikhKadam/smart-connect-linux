@@ -321,6 +321,14 @@ otherwise libav). See [Troubleshooting](troubleshooting.md#mirroring-and-app-str
 
 ## App streaming
 
+**Phone audio on the PC.** A stream carries video only (the phone offers no audio track). Pair the
+phone with this PC over Bluetooth once (PC: Settings → Bluetooth; phone: Settings → Bluetooth → the
+PC's name, confirm the code), and Android plays its media on the PC's speakers whenever the two are
+connected (if not, pick the PC in the phone's audio output menu). While a visible stream runs, the
+daemon connects that Bluetooth audio for you and lets go 8 s after the stream ends; a link you made
+yourself is left alone. Expect Bluetooth's 150-250 ms delay against the picture.
+`SMARTCONNECT_BT_AUDIO=0` turns the automatic connect off. Status: ✅ pairing by hand · 🟡 automatic connect.
+
 Status: ✅ apps started from the PC · 🟡 apps started from the phone's tile or the GTK app's *Apps*
 page · 🟡 window resize
 
@@ -922,6 +930,7 @@ smartconnect-mirror [--host [--resize] | --desktop | --app PKG [CMP] | --list-ap
 | `SMARTCONNECT_MIRROR_RESIZE=1` | Same as `--resize` for a host. |
 | `SMARTCONNECT_MIRROR_SIZE=WxH` | Experiment: the bound (default `1920x1080`) our app-stream request asks the phone to fit the app into. The phone answers with its own size (cmd 3), which the helper logs. |
 | `SMARTCONNECT_MIRROR_DENSITY=N` | Experiment: the `displayDensity` of that request (default `160`). |
+| `SMARTCONNECT_BT_AUDIO=0` | Don't connect the phone's Bluetooth audio automatically while a stream runs (daemon and `smartconnect-mirror`; default on). |
 | `SMARTCONNECT_MIRROR_LATENCY=ms` | Jitter-buffer time for app streams (default `400`). Longer gives lost packets time to be re-sent (fewer broken-picture blocks on a jittery Wi-Fi) at the cost of more delay; `200` is GStreamer's default. |
 | `SMARTCONNECT_MIRROR_RTX=0` | Turn off NACK/RTX for the video (on by default; lost packets are re-requested instead of leaving blocks in the picture). |
 | `SMARTCONNECT_ICE_ADDRESSES` | Local addresses offered to the phone for the video: comma-separated IPs and IPv4 CIDRs (`192.168.1.20,10.0.0.0/8`), or `all`. Default: the daemon's `pcAddress`, else private IPv4 addresses on non-virtual interfaces. |

@@ -27,7 +27,7 @@ verified: the GUI's "Phone as display" **Extend display** mode does NOT work on 
      answer SDP, consider adding the transport-wide-cc extmap; test REMB/PLI behaviour.
    - [ ] Jitter-buffer latency and keyframe-recovery tuning; measure frame rate and loss.
 2. **Audio.** Nothing carries phone audio to the PC today.
-   - [ ] Quick win: document pairing the phone over Bluetooth (A2DP sink) as the PC speaker.
+   - [x] Quick win: the phone's audio plays on the PC over Bluetooth (A2DP). Pairing by hand verified on a phone; the daemon now connects it while a stream runs (`bt_audio`, not yet verified on a phone). Documented in docs/usage.md (App streaming).
    - [ ] Capture the service 21 (R4 audio) command numbers, then Opus over WebRTC for app streams.
    - [ ] Volume both ways and audio-output selection (needs a capture).
 3. **X11 ports of Wayland-only features.**

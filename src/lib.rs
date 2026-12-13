@@ -4,6 +4,7 @@
 pub mod app_icons;
 pub mod ble;
 pub mod ble_connect;
+pub mod bt_audio;
 pub mod clipboard;
 pub mod control;
 pub mod discovery;

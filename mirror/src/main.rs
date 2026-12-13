@@ -116,6 +116,15 @@ impl Daemon {
         }
     }
 
+    /// Asks the daemon to connect (or release) the phone's Bluetooth audio: a screen stream carries
+    /// no audio. The daemon logs the outcome; a missing pairing is reported by its reply line.
+    fn bt_audio(&self, on: bool) {
+        let line = json!({ "cmd": "bt_audio", "on": on }).to_string() + "\n";
+        if let Err(e) = self.cmd.lock().unwrap().write_all(line.as_bytes()) {
+            eprintln!("daemon write failed: {e}");
+        }
+    }
+
     fn send15(&self, cmd: i64, data: Option<Value>) {
         let mut msg = json!({ "ver": "1", "cmd": cmd });
         if let Some(d) = data {
@@ -870,6 +879,11 @@ struct Host {
     queue: VecDeque<StartReq>,
     inflight: Option<(StartReq, Instant)>,
     had_session: bool,
+    /// The phone's Bluetooth audio was requested (a visible stream is running).
+    bt_audio_on: bool,
+    /// When the last visible stream ended (the audio is released a few seconds later, so a rotation
+    /// or a restart of the stream doesn't disconnect and reconnect it).
+    bt_audio_idle_since: Option<Instant>,
     last_hb: Instant,
     /// pkg → app name (svc 17 list, cmd 2 pkgName, cmd 13 appName).
     names: HashMap<String, String>,
@@ -958,6 +972,30 @@ impl Host {
             }
             self.inflight = None;
             self.pump();
+        }
+    }
+
+    /// Connects the phone's Bluetooth audio while a visible (non-headless) stream runs and releases
+    /// it `BT_AUDIO_RELEASE_AFTER` after the last one ends. Env `SMARTCONNECT_BT_AUDIO=0` disables.
+    fn sync_bt_audio(&mut self) {
+        const BT_AUDIO_RELEASE_AFTER: Duration = Duration::from_secs(8);
+        if std::env::var("SMARTCONNECT_BT_AUDIO").is_ok_and(|v| v == "0") {
+            return;
+        }
+        let visible = self.sessions.values().any(|s| !s.headless);
+        if visible {
+            self.bt_audio_idle_since = None;
+            if !self.bt_audio_on {
+                self.bt_audio_on = true;
+                self.d.bt_audio(true);
+            }
+        } else if self.bt_audio_on {
+            let since = *self.bt_audio_idle_since.get_or_insert_with(Instant::now);
+            if since.elapsed() >= BT_AUDIO_RELEASE_AFTER {
+                self.bt_audio_on = false;
+                self.bt_audio_idle_since = None;
+                self.d.bt_audio(false);
+            }
         }
     }
 
@@ -1327,6 +1365,7 @@ impl Host {
             self.d.send15(9, None);
             self.last_hb = Instant::now();
         }
+        self.sync_bt_audio();
         self.pump();
         if self.exit_when_idle
             && self.had_session
@@ -1674,6 +1713,8 @@ fn main() -> Result<()> {
         queue: VecDeque::new(),
         inflight: None,
         had_session: false,
+        bt_audio_on: false,
+        bt_audio_idle_since: None,
         last_hb: Instant::now(),
         names: HashMap::new(),
         apps: load_apps(),
@@ -1882,6 +1923,8 @@ mod tests {
             queue: VecDeque::new(),
             inflight: None,
             had_session: false,
+            bt_audio_on: false,
+            bt_audio_idle_since: None,
             last_hb: Instant::now(),
             names: HashMap::new(),
             apps: json!([]),

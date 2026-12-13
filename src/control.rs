@@ -71,6 +71,17 @@ async fn handle(daemon: Arc<Daemon>, stream: UnixStream) -> Result<()> {
                     }
                 }
             }
+            // {"cmd":"bt_audio","on":true|false}: connect or release the phone's Bluetooth audio
+            // (a screen stream carries no audio; see bt_audio.rs).
+            if v.get("cmd").and_then(serde_json::Value::as_str) == Some("bt_audio") {
+                let on = v.get("on").and_then(serde_json::Value::as_bool).unwrap_or(true);
+                let reply = match crate::bt_audio::set(&daemon, on).await {
+                    Ok(message) => json!({ "ok": true, "message": message }),
+                    Err(e) => json!({ "ok": false, "message": format!("{e:#}") }),
+                };
+                wr.write_all(format!("{reply}\n").as_bytes()).await?;
+                continue;
+            }
             let reply = json_command(&daemon, &v);
             wr.write_all(format!("{reply}\n").as_bytes()).await?;
             continue;
