@@ -1,0 +1,27 @@
+# Build image for the helper binaries (scripts/dev.sh helpers). Arch Linux with the same packages as
+# packaging/appimage/build-in-container.sh, so a helper links against the same GStreamer, GTK, Mesa
+# and friends that the AppImage bundles (the AppImage is built from the same Arch repositories).
+# Keep the package list in sync with that script. Everything is baked in here, once: a helper build
+# never runs pacman, and the Rust toolchain is already installed.
+FROM archlinux:latest
+
+RUN sed -i "s|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -4 --retry 3 --retry-delay 2 -sSL -C - -f -o %o %u|" /etc/pacman.conf \
+	&& pacman -Syu --noconfirm --needed \
+		base-devel git curl patchelf strace file zsync rustup \
+		gtk4 libadwaita dbus fuse3 openssl \
+		gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav \
+		gst-plugin-pipewire gst-plugin-va libnice pipewire libpulse \
+		mesa intel-media-driver libva \
+		wl-clipboard xclip avahi libxkbcommon libnotify \
+		adwaita-icon-theme >/dev/null \
+	&& pacman -Scc --noconfirm >/dev/null 2>&1 \
+	&& rm -rf /var/cache/pacman/pkg/*
+
+# The toolchain lives in /opt (read-only for the host uid the script runs the container as).
+# Registry, target directory and CARGO_HOME for a run are the volume mounted at /cache (scripts/dev.sh).
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
+RUN rustup default stable >/dev/null 2>&1 \
+	&& mkdir -p /cache \
+	&& chmod 1777 /cache
+
+WORKDIR /src

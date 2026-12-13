@@ -9,10 +9,14 @@ Priorities after the first rounds of on-device testing. Keep `docs/feature-statu
 
 **Done and verified on a phone (X11 laptop):** text and image clipboard both ways, image-file copy,
 receive any file from the phone ("File share"), send files and folders to the phone
-(`smartconnectd send`), notifications, reconnect, QR pairing.
+(`smartconnectd send`), notifications, reconnect, QR pairing, app streaming with NACK/RTX and a
+400 ms jitter buffer, window and picture following the phone's rotation (full-screen video), screen
+share (mirror and virtual phone), and moving the laptop to the phone's 5 GHz hotspot (a clean link:
+about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz Wi-Fi).
 
 1. **App-streaming quality (in progress).**
-   - [ ] Verify that keeping RTX for H.264 (NACK retransmission) removes the block corruption.
+   - [x] NACK/RTX (`do-nack`) and the 400 ms jitter buffer: the picture is clean on a good link;
+     residual blocks on a jittery 2.4 GHz Wi-Fi are network jitter.
    - [ ] The phone streams apps at about half its screen (600x1334): find which request field sets
      it (our cmd 1 bound is 1920x1080 at density 160) and try larger bounds. Window resize
      (`SMARTCONNECT_MIRROR_RESIZE=1`) answered `success false` once, but the protocol notes say that is the reply when the new bound maps to the current size, and that window was already 600 px wide: retest with a larger window.
@@ -49,7 +53,12 @@ receive any file from the phone ("File share"), send files and folders to the ph
 9. **Packaging and releases.** Rebuild AppImage per release and publish it as a GitHub Release on
    `ParikhKadam/smart-connect-linux`; checksums; version stays 0.x; add CI later (a token with the
    `workflow` scope is needed to push `.github/workflows`, upstream's Pages workflow was left out).
-10. **Reliability.** Test a real Wi-Fi switch (address change), the phone's early "No used" close
+10. **Reliability.**
+    - [ ] Address change: the daemon noticed the laptop's new address at once but kept the dead session
+      for 85 s (the watchdog) and then redialled the phone's OLD address before falling back to a
+      Bluetooth wake. On an address change, drop the session immediately and also try the default
+      gateway as the phone's address (on the phone's hotspot the phone is the gateway); check whether
+      mDNS finds the phone on the hotspot interface. Test a real Wi-Fi switch (address change), the phone's early "No used" close
     after a Bluetooth wake, and the event-driven reconnect rewrite (upstream 86538fb, ef84d3a,
     45e5a82: lost-wake-up risk in `invite_notify`/`connected_tx`; netlink fallback).
 11. **Not planned for now:** Moto AI, Buds/Tag dashboard, several phones at once, NFS write support
