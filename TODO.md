@@ -3,6 +3,57 @@
 Known limitations and planned work. See [README.md](README.md#known-issues) for user-facing notes
 and [docs/](docs/) for details.
 
+## Roadmap for this fork (X11-first, versions stay 0.x)
+
+Priorities after the first rounds of on-device testing. Keep `docs/feature-status.md` in step.
+
+**Done and verified on a phone (X11 laptop):** text and image clipboard both ways, image-file copy,
+receive any file from the phone ("File share"), send files and folders to the phone
+(`smartconnectd send`), notifications, reconnect, QR pairing.
+
+1. **App-streaming quality (in progress).**
+   - [ ] Verify that keeping RTX for H.264 (NACK retransmission) removes the block corruption.
+   - [ ] The phone streams apps at about half its screen (600x1334): find which request field sets
+     it (our cmd 1 bound is 1920x1080 at density 160) and try larger bounds. Window resize
+     (`SMARTCONNECT_MIRROR_RESIZE=1`) answered `success false` on the tested phone; find out why.
+   - [ ] Check that TWCC feedback really flows (our answer has no header extensions): dump the
+     answer SDP, consider adding the transport-wide-cc extmap; test REMB/PLI behaviour.
+   - [ ] Jitter-buffer latency and keyframe-recovery tuning; measure frame rate and loss.
+2. **Audio.** Nothing carries phone audio to the PC today.
+   - [ ] Quick win: document pairing the phone over Bluetooth (A2DP sink) as the PC speaker.
+   - [ ] Capture the service 21 (R4 audio) command numbers, then Opus over WebRTC for app streams.
+   - [ ] Volume both ways and audio-output selection (needs a capture).
+3. **X11 ports of Wayland-only features.**
+   - [ ] Cross control on X11: XTest/XInput2 injection, screen-edge detection (XRandR geometry).
+   - [ ] Phone as display on X11: capture (XShm/XComposite or PipeWire), virtual monitor via RandR
+     `--setmonitor` or a dummy output. Check the GPU driver supports it before building.
+   - [ ] Screen share / mirror: confirm the existing mirror works on X11 and test it.
+   - [ ] Mobile desktop: test on X11 (window management, keyboard and mouse).
+4. **Webcam.** Test with `v4l2loopback` (needs a signed kernel module under Secure Boot): flip
+   camera, repeat-offer handling (upstream b160e0e), the 60 s and 30 s phone timers. Fixed at
+   1280x720@30 by the phone.
+5. **PC lock.** Test the tile on GNOME/X11 (`loginctl lock-session`) and the lock-state message.
+6. **File transfer follow-ups.**
+   - [ ] Stop the PC's download when the phone cancels (today it keeps going).
+   - [ ] Test a transfer over 4 GiB in each direction (Zip64 is unit-tested only).
+   - [ ] "Send to phone" in the file manager (Nautilus script / `.desktop` action) and a GTK drop
+     target; GUI progress and a notification when a transfer finishes.
+   - [ ] The phone's progress bar stays at 0% for large receives: the protocol has no byte count
+     (`status` type 0 carries none); look for another frame, or accept it.
+   - [ ] Share Hub (service 30) capture and support.
+   - [ ] Clipboard: phone to PC image test; Wayland handling of image-file copies.
+7. **Messages (SMS) UI** over the existing backend, then notification reply polish.
+8. **Calls.** Not reverse-engineered and not confirmed in the official app: research first
+   (Bluetooth HFP is the likely route; Linux support is weak).
+9. **Packaging and releases.** Rebuild AppImage per release and publish it as a GitHub Release on
+   `ParikhKadam/smart-connect-linux`; checksums; version stays 0.x; add CI later (a token with the
+   `workflow` scope is needed to push `.github/workflows`, upstream's Pages workflow was left out).
+10. **Reliability.** Test a real Wi-Fi switch (address change), the phone's early "No used" close
+    after a Bluetooth wake, and the event-driven reconnect rewrite (upstream 86538fb, ef84d3a,
+    45e5a82: lost-wake-up risk in `invite_notify`/`connected_tx`; netlink fallback).
+11. **Not planned for now:** Moto AI, Buds/Tag dashboard, several phones at once, NFS write support
+    (see below), an Android companion app (would be a separate repo).
+
 ## Bugs / limitations
 
 - **Only one phone at a time.** The daemon pairs and connects a single phone. While one phone is
@@ -34,7 +85,7 @@ and [docs/](docs/) for details.
     `statfs` probe in the helper, the GTK app and the plugin). Left: the daemon spawning/supervising
     `smartconnect-files` itself (auto-mount without a front-end), and verifying the reconnect against
     a real phone (tested end to end against this crate's own NFS-over-TLS server).
-- **Clipboard images and files.** Control plane understood (service 9 file-list + PULL); the daemon
+- **Clipboard images and files.** (Images are done both ways, see the roadmap above; the notes below are historical.) Control plane understood (service 9 file-list + PULL); the daemon
   now recognises an incoming image/file clip but does not fetch it yet. The bytes move over **fex**
   (service 2), which is now fully reverse-engineered and implemented for app icons: TLS pinned to
   the advertised fingerprint, a WebSocket of `action`/`ack` text frames, `GET /download` of a zip,
