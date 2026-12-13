@@ -15,7 +15,8 @@ receive any file from the phone ("File share"), send files and folders to the ph
    - [ ] Verify that keeping RTX for H.264 (NACK retransmission) removes the block corruption.
    - [ ] The phone streams apps at about half its screen (600x1334): find which request field sets
      it (our cmd 1 bound is 1920x1080 at density 160) and try larger bounds. Window resize
-     (`SMARTCONNECT_MIRROR_RESIZE=1`) answered `success false` on the tested phone; find out why.
+     (`SMARTCONNECT_MIRROR_RESIZE=1`) answered `success false` once, but the protocol notes say that is the reply when the new bound maps to the current size, and that window was already 600 px wide: retest with a larger window.
+   - [ ] Try `SMARTCONNECT_MIRROR_SIZE=2560x1440` and `SMARTCONNECT_MIRROR_DENSITY` values and see what the phone answers in cmd 3 (`width`/`height` of the stream).
    - [ ] Check that TWCC feedback really flows (our answer has no header extensions): dump the
      answer SDP, consider adding the transport-wide-cc extmap; test REMB/PLI behaviour.
    - [ ] Jitter-buffer latency and keyframe-recovery tuning; measure frame rate and loss.

@@ -920,6 +920,9 @@ smartconnect-mirror [--host [--resize] | --desktop | --app PKG [CMP] | --list-ap
 |---|---|
 | `SMARTCONNECT_BACKGROUND_ACTIONS=0` | Notification action buttons open a window, like Open does, instead of running in the background. |
 | `SMARTCONNECT_MIRROR_RESIZE=1` | Same as `--resize` for a host. |
+| `SMARTCONNECT_MIRROR_SIZE=WxH` | Experiment: the bound (default `1920x1080`) our app-stream request asks the phone to fit the app into. The phone answers with its own size (cmd 3), which the helper logs. |
+| `SMARTCONNECT_MIRROR_DENSITY=N` | Experiment: the `displayDensity` of that request (default `160`). |
+| `SMARTCONNECT_MIRROR_RTX=0` | Turn off NACK/RTX for the video (on by default; lost packets are re-requested instead of leaving blocks in the picture). |
 | `SMARTCONNECT_ICE_ADDRESSES` | Local addresses offered to the phone for the video: comma-separated IPs and IPv4 CIDRs (`192.168.1.20,10.0.0.0/8`), or `all`. Default: the daemon's `pcAddress`, else private IPv4 addresses on non-virtual interfaces. |
 | `MIRROR_DECODER` | GStreamer H.264 decoder element. Default `vah264dec` if available, else `avdec_h264`. |
 | `MIRROR_SINK` | Video sink. Default `glimagesink` if available, else `autovideosink`. |

@@ -218,7 +218,7 @@ Service 15, as used by app streams (OBSERVED in the phone app unless noted; the 
 | 16 | phone → PC | Rotation | `{sessionId, displayId, rotation}` | |
 | 17 | PC → phone | Resize | All peer start data fields plus `displayId` (`width`, `height`, `pkg`, `userId`, `cmp`, `phyWidth`, `phyHeight`, `displayScale`, `instanceId`, `supportWebRTC: 1`) | The phone resizes the virtual display in place and changes the capture size of the same session, so the video frame size changes mid-stream. See [Resize](#resize). Implemented here, off by default |
 | 20 | both | ICE candidate | As for the mirror | The phone finds the session by `sessionId`, so route each candidate with the right one |
-| 21 | phone → PC | Apps playing audio | `{audioAppList: […]}` | Phone-audio feature; ignorable |
+| 21 | phone → PC | Apps playing audio | `{audioAppList: [{pkgName, priority, sessionId, visible}]}` (OBSERVED: one entry for the streamed app with `visible: false`, then `[]`) | Phone-audio feature. This project does not carry audio, so the phone keeps playing it; the helper logs the list. The PC-side answer is video-only, so how the official app takes this audio over (another service or command) is not yet captured |
 | 24 | PC → phone | Visible sessions | `{appList: [{pkgName, sessionId, visible}]}` | Tells the phone which windows are visible, so it can pause the right encoder when encoders run short (service 15 version 15 or later). Optional |
 | 25 | PC → phone | Pause the heartbeat watchdog | none | |
 | 26 | phone → PC | Resize result | `{displayId, success, error}` | Reply to `cmd 17`; always false for a mirror, and false when the new bound maps to the current size |
