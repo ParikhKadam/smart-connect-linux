@@ -38,6 +38,7 @@
 //! | Hyprland | `hyprctl output create headless`               | wlr-screencopy → appsrc        | virtual pointer |
 //! | sway     | `swaymsg create_output`                        | wlr-screencopy → appsrc        | virtual pointer |
 //! | other    | none (`--output NAME` only)                    | wlr-screencopy → appsrc        | virtual pointer |
+//! | X11 (any WM, no Wayland) | RandR: a VIRTUAL* or spare output forced on with a custom mode (`x11.rs`) | ximagesrc (root window region) | XTEST |
 //!
 //! Mirror falls back to the xdg-desktop-portal picker when the direct path fails (shown once; the
 //! restore token is kept). Every backend removes or switches off the screen it added on Drop; a
@@ -51,6 +52,7 @@ pub mod niri;
 mod portal;
 mod screencopy;
 pub mod sway;
+pub mod x11;
 
 use anyhow::{Result, bail};
 
@@ -154,6 +156,11 @@ impl Capture {
 
 pub fn start(mode: Mode) -> Result<Capture> {
     let desk = Desktop::detect();
+    // Extend on plain X11 (any window manager): RandR, whatever the desktop is called. Mirror keeps
+    // the per-desktop path and the portal fallback.
+    if matches!(mode, Mode::Extend { .. }) && desktop::is_x11_session() {
+        return Ok(Capture::new(desk, Box::new(x11::start(&mode)?)));
+    }
     let made: Result<Box<dyn Backend>> = match desk {
         Desktop::Niri => niri::start(&mode).map(|c| Box::new(c) as Box<dyn Backend>),
         Desktop::Gnome => gnome::start(&mode).map(|c| Box::new(c) as Box<dyn Backend>),

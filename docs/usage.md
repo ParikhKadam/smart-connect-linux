@@ -524,6 +524,9 @@ and the phone connected.
   | niri | a spare output switched on: the first `Virtual-*` from [vkms](installation.md#vkms-for-extending-the-desktop-onto-the-phone), or an HDMI dummy plug | virtual pointer | ✅ verified with the phone |
   | sway | a headless output (`swaymsg create_output`), wlr-screencopy | virtual pointer | ❓ untested |
   | KDE Plasma | a KWin virtual output (screencast protocol); needs the `.desktop` file `install.sh` installs | KWin fake input | ❓ untested |
+  | Plain X11 (Xorg, any window manager, no Wayland session) | RandR: a spare output switched on with a custom mode, the first that works of `--output NAME`, a `VIRTUAL*` output, a connector that is not the laptop panel (connected first). The screen goes beside the primary (the X screen grows); `ximagesrc` captures it; scale is ignored (1:1 pixels). If no output is free, the error asks for an HDMI dummy plug or `--output NAME`. | XTEST | 🟡 tested on the Xorg dummy driver and Xvfb; not yet on a phone or Intel hardware |
+
+  Plain X11 undo after a crash (SIGKILL skips the cleanup): `xrandr --output NAME --off; xrandr --delmode NAME SC-WxH; xrandr --rmmode SC-WxH; xrandr --fb ORIGxORIG`. The exact names are logged when the screen is added. GNOME on X11 may re-apply its own monitor layout when the output changes; see [troubleshooting](troubleshooting.md).
   | other Wayland | none: name a connected spare output with `--output` | virtual pointer | ❓ untested |
 
   **Which side:** the phone's screen goes where you put the phone on the GTK app's Cross Control

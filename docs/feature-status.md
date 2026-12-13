@@ -70,7 +70,8 @@ This document tracks the implementation and verification status of every Smart C
 
 | Feature | Status | Technical Details |
 |---|---|---|
-| **Extend Desktop** | ✅ | Phone acts as a high-resolution wireless secondary monitor. |
+| **Extend Desktop** | ✅ | Phone acts as a high-resolution wireless secondary monitor (GNOME, Hyprland, niri, KDE; sway untested). |
+| **Extend on pure X11** | 🟡 | RandR spare or `VIRTUAL*` output with a CVT reduced-blanking mode, `ximagesrc` capture, XTEST input. Verified on the Xorg dummy driver and Xvfb only, not on a phone or Intel hardware. |
 | **Duplicate / Mirror Desktop** | ✅ | Clones focused or selected desktop output onto the phone screen. |
 | **Display Scaling** | ✅ | High-DPI 200% default scaling matches Motorola Windows companion behavior. |
 | **On-Screen Virtual Keyboard** | ✅ | Launches `wvkbd` or native compositor keyboard on the phone display for direct touch typing. |

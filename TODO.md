@@ -14,7 +14,7 @@ receive any file from the phone ("File share"), send files and folders to the ph
 share (mirror and virtual phone), and moving the laptop to the phone's 5 GHz hotspot (a clean link:
 about 3 ms ping instead of 49 ms average with 200 ms spikes on a crowded 2.4 GHz Wi-Fi),
 Cross Control (shared mouse and keyboard) on pure X11 through the GUI, and Duplicate display. Also
-verified: the GUI's "Phone as display" **Extend display** mode does NOT work on X11 (not built yet).
+verified: the GUI's "Phone as display" **Extend display** mode did not work on X11; it is now built (item 3, not yet verified on a phone).
 
 1. **App-streaming quality (in progress).**
    - [x] NACK/RTX (`do-nack`) and the 400 ms jitter buffer: the picture is clean on a good link;
@@ -32,8 +32,7 @@ verified: the GUI's "Phone as display" **Extend display** mode does NOT work on 
    - [ ] Volume both ways and audio-output selection (needs a capture).
 3. **X11 ports of Wayland-only features.**
    - [x] Cross control on X11 (`--backend x11`: XFixes pointer barrier, XInput 2 raw input, pointer grab). Verified on a phone from the GUI. Still to check: multi-monitor layouts, the 120 s silence timeout, the barrier path versus the polling fallback.
-   - [ ] Phone as display on X11 (**Extend display** fails today; Duplicate display works): capture (XShm/XComposite or PipeWire), virtual monitor via RandR
-     `--setmonitor` or a dummy output. Check the GPU driver supports it before building.
+   - [~] Phone as display on X11: **Extend display** is built (`display/src/capture/x11.rs`: a RandR spare or `VIRTUAL*` output with a CVT-RB mode, `ximagesrc`, XTEST input). Verified on the Xorg dummy driver and Xvfb only. Still to do: a phone session, Intel hardware (modesetting, forcing a disconnected connector on), and how GNOME/Mutter treats the new output. Duplicate display works.
    - [ ] Screen share / mirror: confirm the existing mirror works on X11 and test it.
    - [ ] Mobile desktop: test on X11 (window management, keyboard and mouse).
 4. **Webcam.** Test with `v4l2loopback` (needs a signed kernel module under Secure Boot): flip

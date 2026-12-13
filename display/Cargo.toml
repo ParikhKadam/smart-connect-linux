@@ -20,6 +20,9 @@ gst = { package = "gstreamer", version = "0.24" }
 gst-webrtc = { package = "gstreamer-webrtc", version = "0.24", features = ["v1_22"] }
 gst-sdp = { package = "gstreamer-sdp", version = "0.24" }
 wayland-client = "0.31"
+# X11 backend (Extend on plain X11): RandR for the screen, XTEST for input. The same 0.13 the
+# workspace locks; no new crates.
+x11rb = { version = "0.13", features = ["randr", "xtest"] }
 wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 wayland-protocols-misc = { version = "0.3", features = ["client"] }

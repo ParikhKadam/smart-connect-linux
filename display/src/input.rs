@@ -33,6 +33,7 @@
 //! * `Mutter`: the RemoteDesktop session linked to GNOME's screen cast (`mutter.rs`); positions
 //!   are in stream pixels, so no output geometry is needed.
 //! * `Kwin`: KDE's `org_kde_kwin_fake_input` (`kwin.rs`), in global logical coordinates.
+//! * `X11`: XTEST fake device events on the X root window, in root px (`x11.rs`).
 //!
 //! Touch gestures: 1 finger tap = left click, 1 finger move (> threshold) = left drag,
 //! hold ≥ 600 ms without moving = right click, ≥ 2 fingers = scroll (finger source).
@@ -40,6 +41,7 @@
 mod kwin;
 mod mutter;
 mod wlr;
+pub(crate) mod x11;
 
 pub use mutter::RemoteInput;
 
@@ -513,6 +515,8 @@ pub enum Route {
     Mutter(RemoteInput),
     /// KDE Plasma: `org_kde_kwin_fake_input`.
     Kwin,
+    /// Plain X11: XTEST fake pointer and keyboard events on the root window (`x11.rs`).
+    X11,
 }
 
 /// The captured screen and how input reaches it.
@@ -531,7 +535,7 @@ impl Target {
     fn space(&self) -> (i32, i32, u32, u32) {
         match &self.route {
             Route::Mutter(r) => (0, 0, r.size.0, r.size.1),
-            Route::Wayland | Route::Kwin => self.rect,
+            Route::Wayland | Route::Kwin | Route::X11 => self.rect,
         }
     }
 }
@@ -575,6 +579,7 @@ impl Injector {
             }
             Route::Mutter(r) => Box::new(mutter::MutterSink::new(r.clone())),
             Route::Kwin => Box::new(kwin::KwinSink::new()?),
+            Route::X11 => Box::new(x11::XtestSink::new(target.rect)?),
         };
         Ok(Self::with_sink(target.space(), sink))
     }

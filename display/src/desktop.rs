@@ -83,6 +83,18 @@ impl Desktop {
     }
 }
 
+/// A plain X11 session (Xorg, GNOME or another window manager on X11, no Wayland compositor):
+/// `$XDG_SESSION_TYPE=x11`, or a `$DISPLAY` without `$WAYLAND_DISPLAY` when the type is unknown.
+/// XWayland under a Wayland session is not this case.
+pub fn is_x11_session() -> bool {
+    let var = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+    match var("XDG_SESSION_TYPE").map(|v| v.to_ascii_lowercase()).as_deref() {
+        Some("x11") => true,
+        Some("wayland") | Some("tty") | Some("mir") => false,
+        _ => var("DISPLAY").is_some() && var("WAYLAND_DISPLAY").is_none(),
+    }
+}
+
 /// One screen as the desktop reports it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Output {
