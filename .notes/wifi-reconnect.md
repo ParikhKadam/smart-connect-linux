@@ -121,3 +121,19 @@ connects are serialized, BLE scans are 30 s with cancel + rescan, and silent ses
 - BLE scan has NO UUID discovery filter: with the app backgrounded the phone's advert only carries 0x5246
   as service data, which BlueZ's UUID filter doesn't match. The daemon never changes adapter power
   (suspected of making BlueZ reconnect the user's earbuds).
+
+## Moving this PC to another network (2026-12)
+
+OBSERVED on a laptop that joined the phone's hotspot while a session was up: the daemon saw the
+address change at once, but the old session lived on until the 85 s silence limit, and the redial
+then went to the phone's old address (refused or timed out) before a Bluetooth wake finally got the
+phone to dial in from its new address. Changes (verified by unit tests; the network switch itself is
+being verified on a phone):
+
+- `set_ips` signals `Daemon::addresses_changed`; `session_loop` ends the session when the local
+  address it is bound to is no longer an address of any interface (`reconnect::address_still_present`).
+- `discovery::connect_now`, after the remembered endpoints fail, also tries the default gateway with
+  the phone's last known port when the remembered phone address is not on any current subnet
+  (`reconnect::default_gateway`, `local_subnets`, `on_local_subnet`). INFERRED: on the phone's
+  hotspot the phone is the gateway and keeps its listening port while the app runs; Bluetooth
+  remains the fallback.
