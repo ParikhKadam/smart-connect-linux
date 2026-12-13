@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation & Setup Website
+    url: https://lalitmukesh69.github.io/smartconnect-Linux/
+    about: Step-by-step setup commands for Fedora, Ubuntu, Debian, and Arch Linux.
+  - name: Troubleshooting Guide
+    url: https://github.com/Lalitmukesh69/smartconnect-Linux/blob/main/docs/troubleshooting.md
+    about: Common pairing, mDNS, firewall, webcam, and Wayland compositor fixes.
+  - name: GitHub Discussions & Questions
+    url: https://github.com/Lalitmukesh69/smartconnect-Linux/discussions
+    about: Ask questions, share setup tips, or discuss Motorola device compatibility.

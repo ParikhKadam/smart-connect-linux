@@ -1,0 +1,109 @@
+[package]
+name = "smartconnect-linux"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "smartconnectd: unofficial Linux peer for the Motorola Smart Connect phone app (pairing, sessions, notifications, clipboard, SMS, control socket for the helpers)"
+homepage = "https://lalitmukesh69.github.io/smartconnect-Linux/"
+repository = "https://github.com/Lalitmukesh69/smartconnect-Linux"
+readme = "README.md"
+keywords = ["motorola", "smart-connect", "wayland", "mirror", "linux"]
+categories = ["network-programming", "os::linux-apis"]
+
+# The daemon is the root package. Each helper and front-end is a member crate with its own binary;
+# `cargo build --release --workspace` builds them all into one target directory, next to each other,
+# which is where the daemon and the GTK app look for them first (see src/helpers.rs).
+[workspace]
+members = ["mirror", "crosscontrol", "display", "webcam", "gui", "files", "fex"]
+resolver = "3"
+
+[dependencies]
+anyhow = "1.0.104"
+aes-gcm = "0.10.3"
+base64 = "0.23.1"
+bluer = { version = "0.17.4", features = ["bluetoothd"] }
+clap = { version = "4.6.7", features = ["derive"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+gethostname = "1.1.0"
+hex = "0.4.3"
+if-addrs = "0.15.0"
+libc = "0.2"
+qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
+rand = "0.8"
+# The fex client (app icons from the service 17 offer); also a member crate with its own CLI.
+smartconnect-fex = { path = "fex" }
+rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
+rsa = { version = "0.9.10", features = ["pem"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+# GNOME has no data-control protocol: the clipboard is followed through Xwayland (XFixes) there.
+x11rb = { version = "0.13", features = ["xfixes"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+tokio = { version = "1.54.0", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "io-util", "fs", "process"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12", "logging"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+# 5.19+: the tokio and async-io backends are additive (the workspace also builds display/ with async-io).
+zbus = { version = "5.19", default-features = false, features = ["tokio"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+
+[lib]
+name = "smartconnect"
+path = "src/lib.rs"
+
+[[bin]]
+name = "smartconnectd"
+path = "src/main.rs"
+
+# Profiles apply to the whole workspace and may only be set here.
+[profile.dev.package.rsa]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[package.metadata.deb]
+name = "smartconnect-linux"
+maintainer = "Lalit mukesh <lalitmukesh69@users.noreply.github.com>"
+copyright = "2026, Smart Connect for Linux contributors"
+license-file = ["LICENSE", "0"]
+extended-description = """Unofficial Linux companion for the Motorola Smart Connect (Ready For) Android app. \
+Provides screen mirroring, individual app streaming, wireless second display, Cross Control, \
+phone camera as webcam, FUSE file mounting, PC folder sharing, notification sync, and two-way clipboard sync."""
+depends = "$auto, avahi-daemon, avahi-utils, bluez, wl-clipboard, xclip, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-gl, gstreamer1.0-nice, gstreamer1.0-libav, gstreamer1.0-pipewire"
+recommends = "fuse3, network-manager, libxkbcommon-tools, v4l2loopback-dkms"
+section = "net"
+priority = "optional"
+maintainer-scripts = "packaging/deb"
+assets = [
+    ["target/release/smartconnectd", "usr/bin/", "755"],
+    ["target/release/smartconnect-gui", "usr/bin/", "755"],
+    ["target/release/smartconnect-mirror", "usr/bin/", "755"],
+    ["target/release/smartconnect-crosscontrol", "usr/bin/", "755"],
+    ["target/release/smartconnect-display", "usr/bin/", "755"],
+    ["target/release/smartconnect-webcam", "usr/bin/", "755"],
+    ["target/release/smartconnect-files", "usr/bin/", "755"],
+    ["target/release/smartconnect-fex", "usr/bin/", "755"],
+    ["packaging/deb/.staging/smartconnectd.service", "usr/lib/systemd/user/smartconnectd.service", "644"],
+    ["packaging/deb/.staging/dev.smartconnect.Linux.desktop", "usr/share/applications/dev.smartconnect.Linux.desktop", "644"],
+    ["packaging/deb/.staging/dev.smartconnect.Display.desktop", "usr/share/applications/dev.smartconnect.Display.desktop", "644"],
+    ["packaging/flatpak/dev.smartconnect.Linux.metainfo.xml", "usr/share/metainfo/dev.smartconnect.Linux.metainfo.xml", "644"],
+    ["packaging/dev.smartconnect.Linux.svg", "usr/share/icons/hicolor/scalable/apps/dev.smartconnect.Linux.svg", "644"],
+    ["packaging/icons/hicolor/16x16/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/16x16/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/24x24/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/24x24/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/32x32/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/32x32/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/48x48/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/48x48/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/64x64/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/64x64/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/128x128/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/128x128/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/256x256/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/256x256/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/icons/hicolor/512x512/apps/dev.smartconnect.Linux.png", "usr/share/icons/hicolor/512x512/apps/dev.smartconnect.Linux.png", "644"],
+    ["packaging/README.md", "usr/share/doc/smartconnect-linux/README.md", "644"],
+    ["packaging/deb/.staging/noctalia-plugin/smart-connect/*", "usr/share/smartconnect-linux/noctalia-plugin/smart-connect/", "644"],
+    ["packaging/deb/.staging/noctalia-plugin/smart-connect/Services/*", "usr/share/smartconnect-linux/noctalia-plugin/smart-connect/Services/", "644"],
+    ["packaging/deb/.staging/noctalia-plugin/smart-connect/i18n/*", "usr/share/smartconnect-linux/noctalia-plugin/smart-connect/i18n/", "644"],
+]

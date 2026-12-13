@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+fi
+
+if [ "$1" = "configure" ]; then
+  cat <<'EOF'
+Smart Connect for Linux, per user:
+  systemctl --user enable --now smartconnectd     # start the daemon with your graphical session
+  smartconnectd pair                              # show a QR to scan in Smart Connect on the phone
+
+Noctalia Shell plugin (optional; copy so Noctalia can save its settings):
+  mkdir -p ~/.config/noctalia/plugins/smart-connect
+  cp -r /usr/share/smartconnect-linux/noctalia-plugin/smart-connect/. ~/.config/noctalia/plugins/smart-connect/
+
+Firewall (allow TCP 52020 and mDNS UDP 5353), vkms, and v4l2loopback:
+  /usr/share/doc/smartconnect-linux/README.md
+EOF
+fi
+
+exit 0

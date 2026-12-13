@@ -1,0 +1,34 @@
+# Smart Connect for Linux
+
+> Unofficial Linux desktop companion for the stock Motorola Smart Connect (formerly Ready For) Android app, built in Rust and GTK4 / libadwaita. No root, USB debugging, or extra phone app required.
+
+- Homepage & Install Guide: https://lalitmukesh69.github.io/smartconnect-Linux/
+- Source Repository: https://github.com/Lalitmukesh69/smartconnect-Linux
+- Releases: https://github.com/Lalitmukesh69/smartconnect-Linux/releases
+- Documentation Index: https://github.com/Lalitmukesh69/smartconnect-Linux/blob/main/docs/index.md
+- Feature Status Matrix: https://github.com/Lalitmukesh69/smartconnect-Linux/blob/main/docs/feature-status.md
+- License: GNU GPL-3.0-or-later
+
+## Key Capabilities
+
+- **Pairing & Auto-Reconnect**: Pair once via QR code over local Wi-Fi (TCP 52020 TLS WebSocket + mDNS) with Bluetooth LE background wake.
+- **Notifications & Quick Reply**: Mirror Android notifications to FreeDesktop notification daemons with inline replies and remote action buttons.
+- **Clipboard Sync**: Two-way plain-text sync over Wayland (`wl-clipboard`) or Xwayland/GNOME, filtering password-manager entries.
+- **Screen Mirroring & App Streaming**: Low-latency WebRTC H.264 full-screen mirroring or individual Android app windows with mouse and keyboard input.
+- **Wireless Second Display**: Extend or duplicate your Linux desktop onto your Motorola phone or tablet (supports GNOME, KDE Plasma, Hyprland, sway, and niri with `vkms`), with touch and on-screen keyboard support.
+- **Cross Control**: Move your Linux cursor and keyboard seamlessly across a screen edge onto your phone screen.
+- **Phone Camera as Linux Webcam**: Expose the phone's front or rear camera (with live lens switch, torch, and zoom controls) via `v4l2loopback` (`/dev/video*`) or native PipeWire camera node (`"Phone Camera (Smart Connect)"`) for Zoom, Meet, Teams, OBS, Firefox, and Chromium.
+- **Files & Storage Sharing**: Mount `/sdcard` in user space at `~/Phone` (FUSE over NFSv3/mTLS) and share a local PC folder back to the phone.
+- **Desktop Integration**: GTK4 / libadwaita desktop window (`smartconnect-gui`), `Ctrl+K` Command Palette, StatusNotifierItem tray telemetry, and an optional Noctalia Shell panel plugin.
+
+## Quick Source Install
+
+1. Install dependencies (Rust >= 1.88, GTK4, libadwaita, GStreamer + WebRTC/libnice, Avahi, BlueZ, `wl-clipboard`, `fuse3`).
+2. Start services: `sudo systemctl enable --now avahi-daemon bluetooth`
+3. Clone and install:
+   ```sh
+   git clone https://github.com/Lalitmukesh69/smartconnect-Linux.git
+   cd smartconnect-Linux
+   ./packaging/install.sh --enable
+   ```
+4. Open firewall port `52020/tcp` and mDNS (`5353/udp`), plus `2049/tcp` if sharing PC folders to the phone.

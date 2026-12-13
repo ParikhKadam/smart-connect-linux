@@ -1,0 +1,4 @@
+FROM registry.fedoraproject.org/fedora:44
+RUN dnf install -y --setopt=ip_resolve=4 --setopt=fastestmirror=True --setopt=minrate=20000 --setopt=timeout=15 --setopt=install_weak_deps=False \
+    flatpak flatpak-builder elfutils patch tar bzip2 xz git \
+  && dnf clean all

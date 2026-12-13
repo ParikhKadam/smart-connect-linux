@@ -1,0 +1,107 @@
+# Maintainer: Lalit mukesh <lalitmukesh69@users.noreply.github.com>
+
+pkgname=smartconnect-linux-git
+pkgver=0.3.0.r0.g0000000
+pkgrel=1
+pkgdesc='Unofficial Linux peer for the Motorola Smart Connect phone app'
+url='https://github.com/Lalitmukesh69/smartconnect-Linux'
+arch=('x86_64' 'aarch64')
+license=('GPL-3.0-or-later')
+depends=('avahi' 'dbus' 'glib2' 'glibc' 'gst-plugins-bad' 'gst-plugins-bad-libs'
+         'gst-plugins-base-libs' 'gst-plugins-good' 'gstreamer' 'gtk4' 'hicolor-icon-theme'
+         'libadwaita' 'libgcc' 'libnice' 'pango')
+makedepends=('cargo' 'git' 'pkgconf')
+optdepends=('gst-plugin-va: hardware H.264 decoding and encoding (video needs this or gst-libav)'
+            'gst-libav: software H.264 decoding'
+            'gst-plugins-ugly: software H.264 encoding for the phone as a display'
+            'gst-plugin-pipewire: screen capture for the phone as a display, webcam fallback'
+            'wl-clipboard: clipboard sync'
+            "fuse3: browsing the phone's files (smartconnect-files mount)"
+            'bluez: Bluetooth LE wake'
+            'quickshell: quick-reply window (Noctalia Shell ships its own)'
+            'networkmanager: Hotspot tile'
+            'v4l2loopback-dkms: the phone as a webcam every app sees'
+            'wvkbd: keyboard button on the phone display (AUR)'
+            'noctalia-shell: the Smart Connect panel plugin (AUR)')
+provides=('smartconnect-linux')
+conflicts=('smartconnect-linux')
+install=smartconnect-linux.install
+# makepkg's default lto option compiles ring's C code as GCC LTO bitcode, which the Rust link
+# cannot resolve (undefined ring_core_* symbols in smartconnect-fex and smartconnect-files).
+options=('!lto')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+_bins=(smartconnectd smartconnect-mirror smartconnect-crosscontrol smartconnect-display
+       smartconnect-webcam smartconnect-files smartconnect-fex smartconnect-gui)
+
+pkgver() {
+  cd "$srcdir/$pkgname"
+  local ver
+  ver=$(awk -F'"' '/^version/ {print $2; exit}' Cargo.toml)
+  if git describe --long --tags --match 'v[0-9]*' >/dev/null 2>&1; then
+    git describe --long --tags --match 'v[0-9]*' | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+  else
+    printf '%s.r%s.g%s' "$ver" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+  fi
+}
+
+prepare() {
+  cd "$srcdir/$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$srcdir/$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --frozen --release --workspace
+}
+
+check() {
+  cd "$srcdir/$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo test --frozen --release --workspace
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  local rel="$srcdir/target/release" b
+  for b in "${_bins[@]}"; do
+    install -Dm755 "$rel/$b" "$pkgdir/usr/bin/$b"
+  done
+
+  install -d "$pkgdir/usr/lib/systemd/user"
+  sed -e 's|%h/\.local/bin/|/usr/bin/|' \
+    -e "s|%h/\\.local/share/doc/smartconnect-linux/|/usr/share/doc/smartconnect-linux/|" \
+    packaging/systemd/smartconnectd.service >"$pkgdir/usr/lib/systemd/user/smartconnectd.service"
+  chmod 644 "$pkgdir/usr/lib/systemd/user/smartconnectd.service"
+
+  install -d "$pkgdir/usr/share/applications"
+  sed 's|^Exec=smartconnect-gui|Exec=/usr/bin/smartconnect-gui|' \
+    packaging/dev.smartconnect.Linux.desktop >"$pkgdir/usr/share/applications/dev.smartconnect.Linux.desktop"
+  chmod 644 "$pkgdir/usr/share/applications/dev.smartconnect.Linux.desktop"
+  sed 's|^Exec=smartconnect-display|Exec=/usr/bin/smartconnect-display|' \
+    packaging/dev.smartconnect.Display.desktop >"$pkgdir/usr/share/applications/dev.smartconnect.Display.desktop"
+  chmod 644 "$pkgdir/usr/share/applications/dev.smartconnect.Display.desktop"
+  install -Dm644 packaging/flatpak/dev.smartconnect.Linux.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/dev.smartconnect.Linux.metainfo.xml"
+
+  install -Dm644 packaging/dev.smartconnect.Linux.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.smartconnect.Linux.svg"
+  for s in 16 24 32 48 64 128 256 512; do
+    if [ -f "packaging/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png" ]; then
+      install -Dm644 "packaging/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png" \
+        "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png"
+    fi
+  done
+  install -Dm644 packaging/README.md "$pkgdir/usr/share/doc/smartconnect-linux/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  local plugin="$pkgdir/usr/share/smartconnect-linux/noctalia-plugin/smart-connect" f
+  while IFS= read -r -d '' f; do
+    install -Dm644 "noctalia-plugin/smart-connect/$f" "$plugin/$f"
+  done < <(cd noctalia-plugin/smart-connect && find . -type f ! -name settings.json -printf '%P\0')
+}

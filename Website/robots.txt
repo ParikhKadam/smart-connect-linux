@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lalitmukesh69.github.io/smartconnect-Linux/sitemap.xml

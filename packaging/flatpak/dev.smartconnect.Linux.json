@@ -1,0 +1,173 @@
+{
+  "app-id": "dev.smartconnect.Linux",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "50",
+  "sdk": "org.gnome.Sdk",
+  "command": "smartconnect-gui",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "build-args": [
+      "--share=network"
+    ],
+    "env": {
+      "CARGO_HOME": "/run/build/smartconnect-linux/cargo",
+      "RUST_BACKTRACE": "1"
+    }
+  },
+  "finish-args": [
+    "--share=ipc",
+    "--socket=x11",
+    "--socket=wayland",
+    "--device=dri",
+    "--device=all",
+    "--allow=bluetooth",
+    "--socket=pulseaudio",
+    "--share=network",
+    "--socket=session-bus",
+    "--system-talk-name=org.bluez",
+    "--system-talk-name=org.freedesktop.Avahi",
+    "--talk-name=org.freedesktop.portal.Desktop",
+    "--talk-name=org.freedesktop.portal.Fcitx",
+    "--talk-name=org.freedesktop.Notifications",
+    "--filesystem=xdg-run/pipewire-0",
+    "--filesystem=xdg-download",
+    "--filesystem=xdg-pictures",
+    "--filesystem=xdg-videos",
+    "--filesystem=xdg-documents"
+  ],
+  "modules": [
+    {
+      "name": "wl-clipboard",
+      "buildsystem": "meson",
+      "config-opts": [
+        "-Dfishcompletiondir=no",
+        "-Dzshcompletiondir=no"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://github.com/bugaevc/wl-clipboard/archive/refs/tags/v2.2.1.tar.gz",
+          "sha256": "6eb8081207fb5581d1d82c4bcd9587205a31a3d47bea3ebeb7f41aa1143783eb"
+        }
+      ]
+    },
+    {
+      "name": "gdbm",
+      "buildsystem": "autotools",
+      "build-options": {
+        "cflags": "-std=gnu17"
+      },
+      "config-opts": [
+        "--disable-static"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://ftp.gnu.org/gnu/gdbm/gdbm-1.24.tar.gz",
+          "sha256": "695e9827fdf763513f133910bc7e6cfdb9187943a4fec943e57449723d2b8dbf"
+        }
+      ],
+      "cleanup": [
+        "/bin",
+        "/include",
+        "/lib/pkgconfig",
+        "/share/info",
+        "/share/man",
+        "*.la"
+      ]
+    },
+    {
+      "name": "avahi",
+      "buildsystem": "autotools",
+      "config-opts": [
+        "--with-distro=none",
+        "--disable-libdaemon",
+        "--disable-libevent",
+        "--disable-mono",
+        "--disable-python",
+        "--disable-qt3",
+        "--disable-qt4",
+        "--disable-qt5",
+        "--disable-gtk",
+        "--disable-gtk3",
+        "--disable-glib",
+        "--disable-gobject",
+        "--disable-manpages",
+        "--disable-xmltoman",
+        "--disable-doxygen-doc"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://github.com/avahi/avahi/releases/download/v0.8/avahi-0.8.tar.gz",
+          "sha256": "060309d7a333d38d951bc27598c677af1796934dbd98e1024e7ad8de798fedda"
+        }
+      ],
+      "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "*.la"
+      ]
+    },
+    {
+      "name": "libxkbcommon-tools",
+      "buildsystem": "meson",
+      "config-opts": [
+        "-Denable-docs=false",
+        "-Denable-wayland=false",
+        "-Denable-x11=false",
+        "-Denable-tools=true",
+        "-Denable-bash-completion=false"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.8.1.tar.gz",
+          "sha256": "c65c668810db305c4454ba26a10b6d84a96b5469719fe3c729e1c6542b8d0d87"
+        }
+      ],
+      "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "*.a"
+      ]
+    },
+    {
+      "name": "smartconnect-linux",
+      "buildsystem": "simple",
+      "build-commands": [
+        "if [ -d vendor ]; then cargo build --release --workspace --offline --locked; else cargo build --release --workspace --locked; fi",
+        "install -Dm755 target/release/smartconnect-gui /app/bin/smartconnect-gui",
+        "install -Dm755 target/release/smartconnectd /app/bin/smartconnectd",
+        "install -Dm755 target/release/smartconnect-mirror /app/bin/smartconnect-mirror",
+        "install -Dm755 target/release/smartconnect-crosscontrol /app/bin/smartconnect-crosscontrol",
+        "install -Dm755 target/release/smartconnect-display /app/bin/smartconnect-display",
+        "install -Dm755 target/release/smartconnect-webcam /app/bin/smartconnect-webcam",
+        "install -Dm755 target/release/smartconnect-files /app/bin/smartconnect-files",
+        "install -Dm755 target/release/smartconnect-fex /app/bin/smartconnect-fex",
+        "install -Dm644 packaging/dev.smartconnect.Linux.desktop /app/share/applications/dev.smartconnect.Linux.desktop",
+        "install -Dm644 packaging/dev.smartconnect.Display.desktop /app/share/applications/dev.smartconnect.Display.desktop",
+        "install -Dm644 packaging/flatpak/dev.smartconnect.Linux.metainfo.xml /app/share/metainfo/dev.smartconnect.Linux.metainfo.xml",
+        "install -Dm644 packaging/dev.smartconnect.Linux.svg /app/share/icons/hicolor/scalable/apps/dev.smartconnect.Linux.svg",
+        "for s in 16 24 32 48 64 128 256 512; do if [ -f packaging/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png ]; then install -Dm644 packaging/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png /app/share/icons/hicolor/${s}x${s}/apps/dev.smartconnect.Linux.png; fi; done",
+        "install -Dm644 packaging/README.md /app/share/doc/smartconnect-linux/README.md",
+        "install -Dm644 LICENSE /app/share/licenses/dev.smartconnect.Linux/LICENSE"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "target",
+            "dist",
+            ".git",
+            "noctalia-plugin/smart-connect/settings.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

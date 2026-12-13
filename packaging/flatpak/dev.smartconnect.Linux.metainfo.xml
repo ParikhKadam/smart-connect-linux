@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.smartconnect.Linux</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Smart Connect</name>
+  <summary>Connect, mirror, and control your Motorola phone from Linux</summary>
+  <description>
+    <p>
+      Smart Connect for Linux is a feature-rich, high-performance companion app for Motorola phones.
+      It pairs seamlessly with your phone to provide screen mirroring, independent app streaming,
+      cross-device input control, notification sync, clipboard synchronization, and virtual display extension.
+    </p>
+    <p>Key features:</p>
+    <ul>
+      <li>Screen Mirroring: Low-latency WebRTC video stream of your phone's screen.</li>
+      <li>App Streaming: Stream individual phone apps into standalone Linux desktop windows.</li>
+      <li>Cross Control: Move your mouse pointer and keyboard seamlessly between your PC and phone.</li>
+      <li>Clipboard Synchronization: Instant bi-directional clipboard sharing between PC and phone.</li>
+      <li>Notification Sync &amp; Reply: Receive and reply to Android notifications directly from your desktop.</li>
+      <li>Extend Display: Use your phone or tablet as an external monitor for your Linux PC.</li>
+      <li>Phone Camera as Webcam: High-definition webcam streaming using v4l2loopback.</li>
+      <li>File Sharing: Fast bidirectional file browsing and media transfer.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">dev.smartconnect.Linux.desktop</launchable>
+  <developer id="io.github.lalitmukesh69">
+    <name>Lalit mukesh</name>
+  </developer>
+  <url type="homepage">https://lalitmukesh69.github.io/smartconnect-Linux/</url>
+  <url type="vcs-browser">https://github.com/Lalitmukesh69/smartconnect-Linux</url>
+  <url type="bugtracker">https://github.com/Lalitmukesh69/smartconnect-Linux/issues</url>
+  <url type="help">https://github.com/Lalitmukesh69/smartconnect-Linux/blob/main/docs/index.md</url>
+  <categories>
+    <category>Network</category>
+    <category>Utility</category>
+    <category>TelephonyTools</category>
+  </categories>
+  <keywords>
+    <keyword>motorola</keyword>
+    <keyword>smartconnect</keyword>
+    <keyword>smart-connect</keyword>
+    <keyword>ready-for</keyword>
+    <keyword>mirror</keyword>
+    <keyword>companion</keyword>
+    <keyword>phone</keyword>
+    <keyword>wayland</keyword>
+    <keyword>webcam</keyword>
+    <keyword>pipewire</keyword>
+    <keyword>v4l2loopback</keyword>
+    <keyword>crosscontrol</keyword>
+    <keyword>virtual-display</keyword>
+    <keyword>clipboard</keyword>
+    <keyword>notifications</keyword>
+    <keyword>file-sharing</keyword>
+  </keywords>
+  <provides>
+    <binary>smartconnect-gui</binary>
+    <binary>smartconnectd</binary>
+  </provides>
+  <releases>
+    <release version="0.3.0" date="2026-12-06">
+      <description>
+        <p>
+          Smart Connect for Linux v0.3.0 introduces a Perplexity-inspired Light Mode and Dark Mode theme system,
+          an integrated Settings page with Expanded and Compact sidebar modes, full workspace performance
+          optimizations (ThinLTO/strip cutting release binary footprint by 35.6% and eliminating steady-state
+          daemon/helper idle wakeups), GTK4 and Noctalia webcam controls, and Flatpak, Fedora RPM/COPR, and
+          Arch/AUR packaging support.
+        </p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-11-23">
+      <description>
+        <p>
+          Smart Connect for Linux v0.2.0 introduces native in-app software updates with atomic executable
+          replacement, 2026 Apple Pro dark monochrome UI design tokens, centered Command Palette (Ctrl+K),
+          rich system tray telemetry, standby state telemetry caching, and responsive app grid views.
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-11-21">
+      <description>
+        <p>
+          Initial public release of Smart Connect for Linux, featuring Apple Pro Dark Monochrome UI
+          redesign, screen mirroring, app streaming, Cross Control, file sharing, and virtual display.
+        </p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

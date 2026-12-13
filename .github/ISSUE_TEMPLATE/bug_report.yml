@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a problem with smartconnectd, the GTK4 app, Noctalia plugin, or helpers
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove IP addresses, MAC addresses, tokens, pairing keys, phone numbers, and message text from logs before posting.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Describe what you did, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model & Smart Connect app version
+      placeholder: "e.g. Motorola Edge 50 Pro, Smart Connect 09.0.x"
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Linux distro & compositor/desktop
+      placeholder: "e.g. Fedora 44 Workstation (GNOME 48 Wayland) / Arch + niri"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Smart Connect for Linux version or commit
+      placeholder: "Output of smartconnectd --version or git rev-parse --short HEAD"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Output from `journalctl --user -u smartconnectd -n 100` (and helper logs if applicable), with personal info replaced by placeholders.
+      render: shell

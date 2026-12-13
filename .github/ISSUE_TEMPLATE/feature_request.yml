@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement or Smart Connect service capability
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow or feature in Motorola Smart Connect / Ready For you want on Linux.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: How should it work in smartconnectd, the GTK app, Noctalia plugin, or CLI?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Phone model & desktop environment (optional)
+      placeholder: "e.g. Moto G84, KDE Plasma 6 Wayland"

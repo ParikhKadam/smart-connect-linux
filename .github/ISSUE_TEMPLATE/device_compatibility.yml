@@ -1,0 +1,37 @@
+name: Device & compositor compatibility report
+description: Share test results for your Motorola phone, Linux distro, and Wayland/X11 desktop
+title: "[Compat]: "
+labels: ["compatibility"]
+body:
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model & Android / Smart Connect version
+      placeholder: "e.g. Motorola Razr 50 Ultra, Android 15, Smart Connect 09.0.x"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution & Compositor
+      placeholder: "e.g. Ubuntu 25.04 GNOME / Fedora 44 niri / Arch Hyprland"
+    validations:
+      required: true
+  - type: checkboxes
+    id: working
+    attributes:
+      label: Features tested
+      options:
+        - label: QR Pairing & Auto-Reconnect
+        - label: Notifications & Quick Reply
+        - label: Two-Way Clipboard Sync
+        - label: Screen Mirroring & App Streaming
+        - label: Wireless Second Display (Extend / Duplicate)
+        - label: Cross Control (Mouse / Keyboard Sharing)
+        - label: Phone Camera as Webcam (PipeWire / v4l2loopback)
+        - label: File Mounting (~/Phone) & PC Folder Share
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes & workarounds
+      description: Anything special required (e.g. firewall zone, vkms, v4l2loopback, browser flag).
